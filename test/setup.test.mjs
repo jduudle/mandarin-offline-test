@@ -6,11 +6,15 @@ import { assets, total } from '../docs/assets.js';
 const site = new URL('../docs/', import.meta.url);
 
 function browserSetup(t, interruptEngine = false) {
+  let now = 0;
   const files = new Map();
   const cache = {
     keys: async () => Array.from(files.keys(), path => new Request(new URL(path, site))),
     put: async (path, response) => files.set(path, response),
-    match: async path => files.get(path)?.clone(),
+    match: async path => {
+      now += 12;
+      return files.get(path)?.clone();
+    },
     delete: async path => files.delete(path),
   };
   const downloads = [];
@@ -18,6 +22,7 @@ function browserSetup(t, interruptEngine = false) {
   const progress = {};
   const browser = {
     location: site,
+    performance: { now: () => now },
     document: {
       getElementById: id => elements[id],
       querySelector: () => progress,
@@ -31,6 +36,7 @@ function browserSetup(t, interruptEngine = false) {
     caches: { open: async () => cache },
     fetch: async path => {
       downloads.push(path);
+      now += path === assets[0].path ? 20000 : 3000;
       if (files.has(path)) throw Error('Offline');
       if (interruptEngine && path === assets[1].path) {
         interruptEngine = false;
@@ -44,7 +50,7 @@ function browserSetup(t, interruptEngine = false) {
   };
   for (const [key, value] of Object.entries(browser)) {
     const original = Object.getOwnPropertyDescriptor(globalThis, key);
-    Object.defineProperty(globalThis, key, { configurable: true, value });
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     t.after(() => {
       if (original) Object.defineProperty(globalThis, key, original);
       else delete globalThis[key];
@@ -52,7 +58,7 @@ function browserSetup(t, interruptEngine = false) {
   }
   async function open(mode) {
     for (const id of ['setup', 'record', 'source', 'size', 'transfer', 'engineSource', 'offline', 'status',
-      'modelTime', 'engineTime', 'initTime', 'text', 'inference', 'duration']) {
+      'downloads', 'modelTime', 'engineTime', 'initTime', 'text', 'inference', 'duration']) {
       elements[id] = { disabled: true, classList: { toggle() {} } };
     }
     await import(`../docs/app.js?${mode}`);
@@ -84,11 +90,45 @@ test('retry after engine interruption downloads only the missing 3.16 MB engine'
   assert.match(elements.source.textContent, /engine · 3\.16 MB/);
   assert.equal(elements.transfer.textContent, 'Model read');
   assert.equal(elements.modelTime.textContent, '—');
+  assert.equal(elements.downloads.textContent, 'First downloads · model 20.00 s');
   assert.equal(elements.engineSource.textContent, 'download');
   await elements.setup.onclick();
   assert.deepEqual(downloads, [model.path, engine.path, engine.path]);
+  assert.equal(elements.downloads.textContent, 'First downloads · model 20.00 s');
+  assert.equal(elements.modelTime.textContent, '12.0 ms');
+  assert.equal(elements.engineTime.textContent, '3.00 s');
   assert.equal(elements.record.disabled, false);
   assert.match(elements.source.textContent, /model read from device · engine downloaded/);
+});
+
+test('initialization failure preserves both downloads through cached retry but not reopening', async t => {
+  const { open, elements } = browserSetup(t);
+  await open('initialization');
+  const worker = globalThis.Worker;
+  globalThis.Worker = class {
+    postMessage() { this.onerror(); }
+    terminate() {}
+  };
+  await elements.setup.onclick();
+  const expected = 'First downloads · model 20.00 s · engine 3.00 s';
+  assert.equal(elements.downloads.textContent, expected);
+  globalThis.Worker = worker;
+  await elements.setup.onclick();
+  assert.equal(elements.downloads.textContent, expected);
+  assert.equal(elements.engineTime.textContent, '12.0 ms');
+  assert.equal(elements.record.disabled, false);
+  await open('new-session');
+  await elements.setup.onclick();
+  assert.ok(!elements.downloads.textContent);
+});
+
+test('a full-length download that fails verification is not a benchmark result', async t => {
+  const { open, elements } = browserSetup(t);
+  await open('bad-download');
+  globalThis.fetch = async () => new Response(new Uint8Array(assets[0].bytes));
+  await elements.setup.onclick();
+  assert.match(elements.offline.textContent, /verification failed/);
+  assert.ok(!elements.downloads.textContent);
 });
 
 test('reopening with a corrupt model retains the engine and waits for consent before repair', async t => {

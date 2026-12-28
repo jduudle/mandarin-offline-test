@@ -9,6 +9,7 @@ const setup = $('setup');
 const record = $('record');
 progress.max = total;
 
+const downloads = new Map();
 let cache, worker, mic;
 let local;
 
@@ -88,6 +89,10 @@ function retry(error) {
   worker = null;
   record.disabled = true;
   setup.hidden = false;
+  if (downloads.size) {
+    $('downloads').textContent = 'First downloads · ' + Array.from(downloads,
+      ([name, ms]) => name + ' ' + time(ms)).join(' · ');
+  }
   progress.value = 0;
   for (const id of ['modelTime', 'engineTime', 'initTime']) $(id).textContent = '—';
   message('offline', error.message + ' Check your connection, free space and browser support.', true);
@@ -133,6 +138,7 @@ async function load() {
         payload[file.name] = await loadFile(cache, file, fromDevice, n => { count = n; }, ms => {
           clearInterval(clock);
           display(ms);
+          if (!fromDevice && !downloads.has(file.name)) downloads.set(file.name, ms);
         });
       } finally {
         clearInterval(clock);

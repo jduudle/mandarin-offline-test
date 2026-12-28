@@ -57,8 +57,9 @@ export async function loadFile(cache, file, local, progress, measured) {
   let buffer;
   try {
     buffer = await readBytes(response, file.bytes, progress);
-    measured(performance.now() - start);
+    const elapsed = performance.now() - start;
     await verify(buffer, file);
+    measured(elapsed);
   } catch (error) {
     if (local) await cache.delete(file.path);
     throw error;

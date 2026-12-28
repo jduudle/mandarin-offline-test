@@ -13,7 +13,7 @@ Only app files and model assets are stored. Audio and text stay in memory. The b
 ## What the numbers mean
 
 - The initial sizes are expected decimal MB. Progress counts streamed response bytes. The gzip model pack is 20,853,909 bytes (25,354,625 unpacked); the gzip engine is 3,160,153 bytes. Counts exclude the page shell, headers and network overhead.
-- Each download (or cached read) runs from request to last byte, separately from integrity checks and cache writes. Initialization covers worker startup, decompression, WASM startup and opening the recognizer. Transcription measures dispatch to result after recording stops, including resampling and decoding.
+- Each download (or cached read) runs from request to last byte, separately from integrity checks and cache writes. On retry, first verified download times stay visible separately from current timings until you reload the page. Initialization covers worker startup, decompression, WASM startup and opening the recognizer. Transcription measures dispatch to result after recording stops, including resampling and decoding.
 - The Apache-2.0 Mandarin Zipformer 14M int8 files are smaller than the small Chinese Zipformer CTC int8 alternative (~26.3 MB before packing) and multilingual Whisper Tiny quantized encoder + merged decoder (~40.9 MB). This tests size and latency, not production accuracy. Expect missing punctuation, substitutions or repeated characters.
 
 ## Run and check locally
