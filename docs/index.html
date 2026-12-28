@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5ed">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Mandarin · Offline speech test</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="data:,">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="stamp" lang="zh-Hans">听</span>
+      <div><p class="label">Offline speech test</p><h1>Mandarin</h1></div>
+    </header>
+    <p class="intro">Time a tiny speech model on this device. No audio or text is saved or sent.</p>
+
+    <section>
+      <div class="row">
+        <h2>01 &nbsp; Load model</h2>
+        <span class="pill">Zipformer · 14M</span>
+      </div>
+      <p id="source">Checking local files…</p>
+      <progress aria-label="Model and engine bytes" value="0" max="1"></progress>
+      <p id="size"></p>
+      <dl>
+        <div><dt id="transfer">Model download</dt><dd id="modelTime">—</dd></div>
+        <div><dt>Engine <span id="engineSource"></span></dt><dd id="engineTime">—</dd></div>
+        <div><dt>Initialize</dt><dd id="initTime">—</dd></div>
+      </dl>
+      <p id="downloads"></p>
+      <button id="setup" disabled>Download &amp; load</button>
+      <p role="status" id="offline"></p>
+    </section>
+
+    <section>
+      <div class="row">
+        <h2>02 &nbsp; Speak Mandarin</h2>
+        <span id="duration">12 s max</span>
+      </div>
+      <p>Try <span lang="zh-Hans">你好，今天天气很好。</span></p>
+      <button id="record" disabled>Record</button>
+      <div class="row result">
+        <span class="label">Transcript</span><span id="inference"></span>
+      </div>
+      <output lang="zh-Hans" id="text">—</output>
+      <p role="status" id="status"></p>
+    </section>
+    <footer>Single-threaded WebAssembly &nbsp;·&nbsp; <a href="./notices.txt">Credits &amp; licenses</a></footer>
+  </main>
+</body>
+</html>
