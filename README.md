@@ -6,7 +6,7 @@ A static, on-device speech benchmark for short Mandarin phrases. No build, serve
 
 1. In a recent Safari or Chrome, open the HTTPS site in a normal tab. Tap **Download & load**. The page shell is cached automatically; the two large files are fetched only on request.
 2. Wait for **Offline ready**. Tap **Record**, allow microphone access and wait for **Recording**. Say `你好，今天天气很好。` and tap **Stop & transcribe**. Capture stops automatically at 12 seconds. Keep the page visible.
-3. Enable airplane mode, turn Wi-Fi off and repeat. Reopen the same URL in the same browser and tap **Load from device** to measure cached startup. **Run a fresh download** bypasses local model and HTTP caches and uses data again.
+3. Enable airplane mode, turn Wi-Fi off and repeat. Reopen the same URL in the same browser and tap **Load from device** to measure cached startup.
 
 Only app files and model assets are stored. Audio and text stay in memory. The browser may evict site data; if that happens, reconnect and download again. Use a recent iOS version with AudioWorklet, WebAssembly SIMD, gzip DecompressionStream, service workers and Cache Storage. Desktop Chrome tests are not physical iPhone or Safari results.
 

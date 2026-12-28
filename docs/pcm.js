@@ -4,6 +4,10 @@ class PCM extends AudioWorkletProcessor {
     super();
     this.buffer = new Float32Array(2048);
     this.offset = 0;
+    this.port.onmessage = () => {
+      this.port.postMessage(this.buffer.subarray(0, this.offset));
+      this.port.postMessage(null);
+    };
   }
 
   process(inputs) {

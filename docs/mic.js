@@ -5,6 +5,7 @@ export function capture(onFrame, complete, failed) {
   const samples = new Float32Array(rate * 12);
   let length = 0;
   let stream, node, timer;
+  let stopping = false;
   let closed = false;
 
   function close() {
@@ -25,6 +26,15 @@ export function capture(onFrame, complete, failed) {
   }
 
   function stop() {
+    if (closed || stopping) return;
+    if (!length) return finish();
+    stopping = true;
+    clearTimeout(timer);
+    timer = setTimeout(fail, 1000);
+    node.port.postMessage('flush');
+  }
+
+  function finish() {
     if (closed) return;
     close();
     complete(samples.slice(0, length), rate);
@@ -43,11 +53,12 @@ export function capture(onFrame, complete, failed) {
     node = new AudioWorkletNode(context, 'pcm');
     node.onprocessorerror = fail;
     node.port.onmessage = ({ data }) => {
+      if (data === null) return finish();
       const count = Math.min(data.length, samples.length - length);
       samples.set(data.subarray(0, count), length);
       length += count;
       onFrame(length / rate);
-      if (length === samples.length) stop();
+      if (length === samples.length) finish();
     };
     source.connect(node).connect(context.destination);
     clearTimeout(timer);

@@ -55,8 +55,7 @@ button {
   cursor: pointer;
 }
 button:disabled { background: #e6ebe3; color: #53655c; cursor: default }
-.link, a { color: #125e50; text-decoration: underline; text-underline-offset: .2em }
-.link { background: transparent; font-size: .86rem; padding: .75rem 0 }
+a { color: #125e50; text-decoration: underline; text-underline-offset: .2em }
 #record { margin-top: 1rem }
 #record.live { background: #ad4025 }
 .result { border-top: 1px solid #e2e6dd; padding-top: 1rem; margin-top: 1.1rem }

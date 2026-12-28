@@ -7,7 +7,6 @@ const size = bytes => (bytes / 1e6).toFixed(2) + ' MB';
 const time = ms => ms < 1000 ? ms.toFixed(1) + ' ms' : (ms / 1000).toFixed(2) + ' s';
 const setup = $('setup');
 const record = $('record');
-const fresh = $('fresh');
 progress.max = total;
 
 let cache, worker, mic;
@@ -49,7 +48,6 @@ function promptLoad() {
   $('size').textContent = 'Model ' + size(assets[0].bytes) + ' + engine ' + size(assets[1].bytes);
   setup.textContent = local ? 'Load from device' : 'Download & load';
   setup.disabled = false;
-  fresh.hidden = !local;
 }
 
 async function check() {
@@ -88,17 +86,15 @@ function retry(error) {
   record.disabled = true;
   setup.hidden = false;
   setup.disabled = false;
-  fresh.hidden = !local;
   setup.textContent = local ? 'Retry from device' : 'Retry download';
   message('source', local ? 'Files on device · try loading again.' : 'Download did not complete.');
   message('offline', error.message + ' Check your connection, free space and browser support.', true);
 }
 
-async function load(fromDevice) {
+async function load() {
+  const fromDevice = local;
   setup.disabled = true;
-  fresh.hidden = true;
   record.disabled = true;
-  worker?.terminate();
   message('offline', '');
   message('status', '');
   for (const id of ['modelTime', 'engineTime', 'initTime', 'text']) $(id).textContent = '—';
@@ -149,7 +145,6 @@ async function load(fromDevice) {
       payloadSize.engine.toLocaleString() + ' engine bytes';
     message('offline', 'Offline ready · Switch on airplane mode, then record again or reopen this page.');
     setup.hidden = true;
-    fresh.hidden = false;
     record.disabled = false;
   } catch (error) {
     local = await hasFiles(cache).catch(() => false);
@@ -159,7 +154,6 @@ async function load(fromDevice) {
 
 function resetMic() {
   mic = null;
-  fresh.hidden = false;
   record.classList.remove('live');
   record.textContent = 'Record';
   record.disabled = false;
@@ -183,7 +177,6 @@ async function finish(samples, rate) {
     return;
   }
   record.disabled = true;
-  fresh.hidden = true;
   message('status', 'Transcribing on device…');
   const start = performance.now();
   try {
@@ -192,7 +185,6 @@ async function finish(samples, rate) {
     $('text').textContent = text || '—';
     message('status', text ? '' : 'No speech recognized. Try again.');
     record.disabled = false;
-    fresh.hidden = false;
   } catch (error) {
     message('status', 'Transcription failed.', true);
     retry(error);
@@ -201,7 +193,6 @@ async function finish(samples, rate) {
 
 record.onclick = () => {
   if (mic) return mic.stop();
-  fresh.hidden = true;
   record.textContent = 'Cancel';
   $('duration').textContent = 'Waiting…';
   $('text').textContent = '—';
@@ -228,6 +219,5 @@ function cancel() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
 window.addEventListener('pagehide', cancel);
-setup.onclick = () => cache ? load(local) : check();
-fresh.onclick = () => load(false);
+setup.onclick = () => cache ? load() : check();
 check();
