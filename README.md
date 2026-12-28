@@ -1,2 +1,31 @@
-# mandarin-offline-test
-A small browser test for on-device Mandarin transcription, download size, and offline speed.
+# Mandarin offline test
+
+A static, on-device speech benchmark for short Mandarin phrases. No build, server API, analytics, GPU or cross-origin isolation. The page uses a single WebAssembly worker, not browser speech recognition.
+
+## Try it
+
+1. In a recent Safari or Chrome, open the HTTPS site in a normal tab. Tap **Download & load**. The page shell is cached automatically; the two large files are fetched only on request.
+2. Wait for **Offline ready**. Tap **Record**, allow microphone access and wait for **Recording**. Say `你好，今天天气很好。` and tap **Stop & transcribe**. Capture stops automatically at 12 seconds. Keep the page visible.
+3. Enable airplane mode, turn Wi-Fi off and repeat. Reopen the same URL in the same browser and tap **Load from device** to measure cached startup. **Run a fresh download** bypasses local model and HTTP caches and uses data again.
+
+Only app files and model assets are stored. Audio and text stay in memory. The browser may evict site data; if that happens, reconnect and download again. Use a recent iOS version with AudioWorklet, WebAssembly SIMD, gzip DecompressionStream, service workers and Cache Storage. Desktop Chrome tests are not physical iPhone or Safari results.
+
+## What the numbers mean
+
+- The initial sizes are expected decimal MB. Progress counts streamed response bytes. The gzip model pack is 20,853,909 bytes (25,354,625 unpacked); the gzip engine is 3,160,153 bytes. Counts exclude the page shell, headers and network overhead.
+- Each download (or cached read) runs from request to last byte, separately from integrity checks and cache writes. Initialization covers worker startup, decompression, WASM startup and opening the recognizer. Transcription measures dispatch to result after recording stops, including resampling and decoding.
+- The Apache-2.0 Mandarin Zipformer 14M int8 files are smaller than the small Chinese Zipformer CTC int8 alternative (~26.3 MB before packing) and multilingual Whisper Tiny quantized encoder + merged decoder (~40.9 MB). This tests size and latency, not production accuracy. Expect missing punctuation, substitutions or repeated characters.
+
+## Run and check locally
+
+Serve `docs/` at `/mandarin-offline-test/` on localhost, for example from the repository root:
+
+```sh
+root=$(mktemp -d)
+ln -s "$PWD/docs" "$root/mandarin-offline-test"
+python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root"
+```
+
+Visit `http://127.0.0.1:8080/mandarin-offline-test/`. Run `node --test` with Node 22.7+ for asset, cache, progress and recording lifecycle tests. For an end-to-end check, use a fresh browser profile, follow the steps above with a nonidentifying phrase, then stop the server before reopening. Confirm repeated recognition, no requests carrying audio or text and no model downloads on cached runs. Also try denying the mic and retrying.
+
+GitHub Pages source: `docs/`, with relative URLs. Bump the shell cache version in `docs/sw.js` when changing shell files. See [notices and pinned sources](docs/notices.txt). The model pack concatenates the int8 ONNX files and tokens in the listed order; both `.bin` files use gzip level 9. SHA-256 hashes and lengths are in `docs/assets.js`.
