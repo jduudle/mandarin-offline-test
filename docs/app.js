@@ -1,4 +1,4 @@
-import { assets, total, hasFiles, openStore, loadFile } from './assets.js';
+import { assets, total, cachedFiles, openStore, loadFile } from './assets.js';
 import { capture } from './mic.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ const record = $('record');
 progress.max = total;
 
 let cache, worker, mic;
-let local = false;
+let local;
 
 function message(id, text, error = false) {
   $(id).textContent = text;
@@ -37,26 +37,29 @@ async function prepare() {
       update();
     });
   }
-  const store = await openStore();
-  local = await hasFiles(store);
-  cache = store;
+  return openStore();
 }
 
 function promptLoad() {
-  message('source', local ? 'Files on device · no download needed.' :
-    'One-time download · ' + size(total) + ' expected.');
+  const missing = assets.filter(file => !local.has(file));
+  const bytes = missing.reduce((sum, file) => sum + file.bytes, 0);
+  message('source', bytes ? 'Download ' + missing.map(file => file.name).join(' + ') +
+    ' · ' + size(bytes) + ' expected.' : 'Files on device · no download needed.');
   $('size').textContent = 'Model ' + size(assets[0].bytes) + ' + engine ' + size(assets[1].bytes);
-  setup.textContent = local ? 'Load from device' : 'Download & load';
+  $('transfer').textContent = local.has(assets[0]) ? 'Model read' : 'Model download';
+  $('engineSource').textContent = local.has(assets[1]) ? 'read' : 'download';
+  setup.textContent = bytes ? 'Download & load' : 'Load from device';
   setup.disabled = false;
 }
 
 async function check() {
   setup.disabled = true;
   try {
-    await prepare();
+    cache ??= await prepare();
+    local = await cachedFiles(cache);
     promptLoad();
-    if (local) $('transfer').textContent = 'Model read';
   } catch (error) {
+    local = null;
     message('source', error.message + ' Check browser storage and connection.', true);
     setup.textContent = 'Retry setup';
     setup.disabled = false;
@@ -85,14 +88,13 @@ function retry(error) {
   worker = null;
   record.disabled = true;
   setup.hidden = false;
-  setup.disabled = false;
-  setup.textContent = local ? 'Retry from device' : 'Retry download';
-  message('source', local ? 'Files on device · try loading again.' : 'Download did not complete.');
+  progress.value = 0;
+  for (const id of ['modelTime', 'engineTime', 'initTime']) $(id).textContent = '—';
   message('offline', error.message + ' Check your connection, free space and browser support.', true);
+  return check();
 }
 
 async function load() {
-  const fromDevice = local;
   setup.disabled = true;
   record.disabled = true;
   message('offline', '');
@@ -100,14 +102,18 @@ async function load() {
   for (const id of ['modelTime', 'engineTime', 'initTime', 'text']) $(id).textContent = '—';
   $('inference').textContent = '';
   $('duration').textContent = '12 s max';
-  $('transfer').textContent = fromDevice ? 'Model read' : 'Model download';
-  $('engineSource').textContent = fromDevice ? 'read' : 'download';
   progress.value = 0;
   const payload = {};
   const payloadSize = {};
   let received = 0;
   try {
+    const current = await cachedFiles(cache);
+    if (assets.some(file => current.has(file) !== local.has(file))) {
+      local = current;
+      return promptLoad();
+    }
     for (const file of assets) {
+      const fromDevice = local.has(file);
       const action = fromDevice ? 'Reading cached ' : 'Downloading ';
       message('source', action + file.name + '…');
       setup.textContent = 'Preparing…';
@@ -115,7 +121,8 @@ async function load() {
       const display = ms => {
         progress.value = received + count;
         $('size').textContent = progress.value.toLocaleString() + ' / ' +
-          total.toLocaleString() + ' bytes';
+          total.toLocaleString() + ' bytes loaded · ' + count.toLocaleString() +
+          ' ' + file.name + ' bytes ' + (fromDevice ? 'read' : 'downloaded');
         $(file.name + 'Time').textContent = time(ms);
       };
       // Keep formatting and layout out of the per-chunk read loop.
@@ -133,13 +140,13 @@ async function load() {
       payloadSize[file.name] = payload[file.name].byteLength;
       received += payloadSize[file.name];
     }
-    local = true;
     message('source', 'Initializing on this device…');
     const start = performance.now();
     worker = new Worker('./recognize.js');
     await run(payload, [payload.model.buffer, payload.engine.buffer]);
     $('initTime').textContent = time(performance.now() - start);
-    message('source', fromDevice ? 'Loaded from device' : 'Downloaded & verified');
+    message('source', assets.map(file => file.name + (local.has(file) ? ' read from device' : ' downloaded'))
+      .join(' · '));
     $('size').textContent = size(received) + ' total · ' +
       payloadSize.model.toLocaleString() + ' model bytes + ' +
       payloadSize.engine.toLocaleString() + ' engine bytes';
@@ -147,8 +154,7 @@ async function load() {
     setup.hidden = true;
     record.disabled = false;
   } catch (error) {
-    local = await hasFiles(cache).catch(() => false);
-    retry(error);
+    return retry(error);
   }
 }
 
@@ -187,7 +193,7 @@ async function finish(samples, rate) {
     record.disabled = false;
   } catch (error) {
     message('status', 'Transcription failed.', true);
-    retry(error);
+    return retry(error);
   }
 }
 
@@ -219,5 +225,5 @@ function cancel() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
 window.addEventListener('pagehide', cancel);
-setup.onclick = () => cache ? load() : check();
+setup.onclick = () => local ? load() : check();
 check();

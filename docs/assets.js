@@ -15,9 +15,10 @@ export function openStore() {
   return caches.open('mandarin-offline-test:assets:' + new URL('./', import.meta.url).href);
 }
 
-export async function hasFiles(cache) {
+export async function cachedFiles(cache) {
   const keys = await cache.keys();
-  return assets.every(file => keys.some(key => key.url === new URL(file.path, import.meta.url).href));
+  const urls = new Set(keys.map(key => key.url));
+  return new Set(assets.filter(file => urls.has(new URL(file.path, import.meta.url).href)));
 }
 
 // Count delivered payload bytes, not Content-Length or estimates of wire traffic.
