@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LpjPWWmfKUFY59iaPk3sFGmryBsjtqCXl0zDQliM3lo='; style-src 'sha256-25V2LG+fT6vlzUl4AvT36vqzUbu05ishtlyGDEJWfZI='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>Mandarin practice · Two checks</title>
+<style>
+* { box-sizing: border-box; }
+:root { color: #162e30; background: #f8f6ed; font: 16px/1.45 system-ui, sans-serif; }
+body, h1, p { margin: 0; }
+main { max-width: 47rem; margin: auto; padding: 1.2rem clamp(.75rem, 3vw, 2rem) 3rem; }
+header, .picker, .actions { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+header { justify-content: space-between; padding-bottom: .55rem; border-bottom: 1px solid #c5cfc6; }
+header b { font-size: 1.05rem; }
+header > span { font-size: .8rem; background: #ffe4a0; padding: .25em .75em; border-radius: 1em; }
+h1 { margin-top: .65rem; font-size: clamp(1.5rem, 5vw, 2.25rem); letter-spacing: -.035em; }
+.prompt { background: #fff; border: 1px solid #c5cfc6; border-radius: 1rem; padding: 1rem; margin: 1rem 0; }
+.picker { justify-content: space-between; }
+label, h2 { font-weight: 650; font-size: .92rem; }
+h2 { color: #326860; margin: .7rem 0 .1rem; }
+#goal { font-size: 1.1rem; }
+#line { font-size: 1.38rem; }
+select, textarea, button { color: inherit; background: #fff; border: 1px solid #7a918d; padding: .55rem .7rem; font: inherit; border-radius: .6rem; min-height: 44px; max-width: 100%; }
+textarea { width: 100%; font-size: 1.18rem; display: block; margin: .3rem 0 .6rem; resize: vertical; }
+button, summary, select { cursor: pointer; }
+button { font-weight: 650; }
+#compare { background: #135b52; color: white; }
+button:disabled { opacity: .58; cursor: default; }
+:focus-visible { outline: 3px solid #92510b; outline-offset: 3px; }
+table { width: 100%; text-align: center; background: white; border-spacing: 0; border: 1px solid #bacdc5; border-radius: .8rem; margin-top: .5rem; }
+caption { text-align: left; font-weight: bold; margin-bottom: .4rem; }
+td, th { padding: .55em .25em; }
+th:first-child { text-align: left; padding-left: .65em; }
+tbody > tr > * { border-top: 1px solid #dee5e1; }
+td:last-child { font-weight: bold; }
+.pass { color: #156049; background: #e4f5e7; }
+.hold { color: #8a3220; background: #fff0e7; }
+.uncertain { color: #534a76; background: #f1edff; }
+#notice, details, footer { margin-top: .8rem; color: #375557; font-size: .92rem; }
+summary { font-weight: 650; padding: .55em 0; }
+footer { border-top: 1px solid #c5cfc6; padding-top: .8rem; }
+footer p, details p { margin: .45rem 0; }
+@media(max-width: 420px) {
+  table { font-size: clamp(.75rem, 3.7vw, .94rem); }
+  .prompt { padding: .75rem; }
+  main { padding-top: .75rem; }
+  th:first-child { padding-left: .32em; }
+}
+
+footer {font-size: .86rem} small {display:block; margin-top:.4em} details p {max-width:69ch} #task {width:100%}
+</style>
+</head>
+<body>
+<main>
+<header><b>Mandarin practice · <span lang="zh">对话练习</span></b><span>Offline experiment</span></header>
+<h1>Did the reply do both?</h1>
+<p>Try a fictional Mandarin reply. Compare how three local methods handle the same words.</p>
+<section class="prompt">
+<div class="picker"><label for="task">Choose a scene and turn</label><select id="task" disabled></select></div>
+<h2>1 · What the other person says</h2>
+<p id="line" lang="zh-Hans"></p>
+<h2>2 · Your Move</h2><p id="goal"></p>
+</section>
+<label for="reply">Your reply · Mandarin text only</label>
+<textarea id="reply" lang="zh-Hans" rows="2" maxlength="240" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" disabled aria-describedby="hint"></textarea>
+<p id="hint">Use invented details only. No microphone or uploads.</p>
+<div class="actions"><button id="compare" disabled>Compare checks</button><button id="clear" disabled>Clear</button></div>
+<div aria-live="polite" aria-atomic="true">
+<p id="notice">Loading local checks…</p>
+<table hidden>
+<caption>Local comparison</caption>
+<thead><tr><th>Method</th><th>1 Answer</th><th>2 Move</th><th>Joint</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<details><summary>How to read the results</summary>
+<p><b>Answer</b> asks whether you responded to the prompt. <b>Move</b> checks the action requested above. For Rules and Hybrid, both must pass. A hold means a detected miss. Uncertain means there was not enough evidence. These are predictions, not grades.</p>
+<p><b>Baseline</b> checks for a topical cue, not meaning. Its joint result only shows whether that cue would let you continue. It has no separate judgments.</p>
+<p><b>Rules</b> look for actions, details, refusals and corrections. <b>Hybrid</b> adds a tiny locally trained classifier to help tell a choice from a mention on five turns: transport, drink, item, recipient and practice topic. The other turns use the same rules.</p>
+</details>
+<details><summary>Limits and model notes</summary>
+<p>These 18 fictional turns cover a lantern invitation, shopping for a show and a reading club. Each is checked separately, without history or a wider context score. The rules are written by hand for these tasks. This adaptation has not been independently evaluated.</p>
+<p>All methods can be wrong. The checks can confuse another speaker’s actions with yours, miss who made a correction, or mistake a refusal for a choice. They can also reject unfamiliar ways of saying the right thing. Try changing the speaker, leaving out a detail, or choosing a different item.</p>
+<p>The small model was fitted locally on 112 original fictional patterns with the object masked. It uses logistic regression with 437 weights for short character features and bias. It does not learn from your input. No external model or dataset is required.</p>
+</details>
+<footer>
+<p>The page checks replies on this device without sending or storing them. Switching turns clears the input. This is a text experiment, not a speech test or course assessment.</p>
+<p>After loading, keep this tab open to work offline. For offline reopening, save the original HTML file and open that file locally. Refreshing a hosted address may require a connection.</p>
+<small>Original demonstration and synthetic content. No third-party assets. No open-source license granted.</small>
+</footer>
+</main>
+<script type="module">
+const pass= 'pass', hold = 'hold', unsure = 'uncertain';
+const unknown = { answer: unsure, move: unsure, joint: unsure };
+
+function baseline(scoreLocalReply, turn, text) {
+  const [id, index] = turn.id.split('-');
+  const result = scoreLocalReply({ id }, Number(index) - 1, text, '');
+  return result ? { ...unknown, joint: result.matched ? pass : hold } : unknown;
+}
+
+function features(masked) {
+  const s = '^' + masked + '$';
+  const grams = new Set(['bias']);
+  for (let i = 0; i < s.length; i++) {
+    for (let n = 1; n <= 2 && i+n <= s.length; n++) grams.add(s.slice(i, i+n));
+  }
+  return [...grams];
+}
+
+function probability(weights, grams) {
+  let value = 0;
+  for (const key of grams) value += weights[key] ?? 0;
+  return 1 / (1 + Math.exp(-value));
+}
+
+const action = {
+  drink: /(?:喝|想要|要|来|点|选|换成|改成|给我|就|喜欢|偏爱|倾向|还是|是|那就)(?:喝|来|选|要|点|去)?(?:一?[杯瓶点份口]|点儿)?$/,
+  transport: /(?:坐|搭|乘坐|乘|开|骑|打|叫|坐上|挤|转|换成|改坐|用|走|靠|还是|选择|是|我|就)$/,
+  goods: /(?:要|挑|选|买|拿|找|想看|来|看看|试试|换成|是|想试|给我)(?:一?[件双条套顶个])?$/,
+  recipient: /(?:给|送|为|是|送给|留给|打算送|买给)(?:我|我的)?$/,
+  topic: /(?:练|练习|学|学习|复习|改进|提高|加强|多练|想|选|是|纠正|做|读|写|背|说)(?:一?下|一?点|我的)?$/,
+};
+
+const ending = {
+  drink: /^(?:就好|好了|就行|就可以|比较好|都行|可以吗|好吗|谢谢|我喜欢|我想喝|我要|吧|啊|呀|呢|啦|了|就够了)*$/,
+  transport: /^(?:(?:过|回)?[来去]|到你家|到那[里儿]?|吧|啊|的|了|就行)*$/,
+  goods: /^(?:一?[件双条套顶个]|的|吧|啊|呀|就好|谢谢|可以吗|有吗|行吗|我想买)*$/,
+  recipient: /^(?:的|买的?|准备的|呀|啊|呢|作为礼物|过生日|当生日礼物)*$/,
+  topic: /^(?:吧|啊|呀|呢|就行|这方面|我想练|可以吗|一下)*$/,
+};
+
+function intent(kind, before, after, weights, question) {
+  const left = (kind === 'recipient' ? before.replace(/^我(?=.{0,1}$)/, '') : before).replace(/^(?:嗯|啊|那|就|我想|我准备|我打算|我会|我就|我还是|我想要|我呢|想|最想|我更想|我比较想|还是|麻烦|请|好[的啊呀]?|晚上见|一?[件杯瓶条套个]|我的|我家|我的好)+/, '');
+  const plain = !left && ending[kind].test(after);
+  const framed = action[kind].test(before) && ending[kind].test(after);
+  if (/^(?:他|她|你|别人|老师|朋友|大家)(?!们?给我)/.test(before) ||
+      /(?:昨天|以前|刚才|说过|听说|听到|没说|没想|说的是|提到|看见|叫做|是谁|有没有想过|不打算|不准备|不需要|不能|不肯|不愿|没要|不考虑|无意|没叫)/.test(before) ||
+      /^(?:是什么意思|的意思|怎么写|怎么说|在哪|在这里|不是|没有了|卖完|晚点|太|很|真|好喝|好看|贵|便宜|凉了|是他|是她)/.test(after)) return hold;
+  const request = /(?:能|可以|可否|请|麻烦|来|给我|想|要|有|帮我|行吗|好吗|可不可以)/.test(before + after);
+  if (question && !request) return unsure;
+  if (plain || framed || (kind === 'goods' && /有$/.test(before) && /^(吗|么|没有)$/.test(after))) return pass;
+  if (weights) {
+    const p = probability(weights, features(before + 'X' + after));
+    if (p > 0.78) return pass;
+    if (p < 0.28) return hold;
+  }
+  return unsure;
+}
+
+function polarity(before, after) {
+  return /(?:不(?!错|对|如)|没|别|算了|拒绝|改掉)(?:是|用|能|想|会|要|再|我|拿|坐|乘|搭|开|选|换|喝|买|喜欢|练习?|给|送|来|去|一?[杯件]){0,6}$/.test(before) ||
+    /^(?:我|都|也|就|还是){0,3}(?:不要|不想|不喝|不坐|不行|不买|算了|不喜欢|不能|不练|免了|不是给)/.test(after);
+}
+
+function select(kind, clauses, nouns, weights) {
+  const selected = new Set();
+  const rejected = new Set();
+  let uncertain = false;
+  let mentioned = false;
+  for (let { text, question } of clauses) {
+    if (/^不$|^(?:不对|说错了?|我是说|改口|改成|改选|改坐|改喝|换成|算了|不不|还是|其实是)/.test(text)) {
+      selected.clear();
+      rejected.clear();
+      uncertain = false;
+      text = text.replace(/^(?:不对|说错了?|我是说|改口|换成|改成|改选|改坐|算了|不不|其实是)/, '');
+    }
+    const hits = [...text.matchAll(nouns)];
+    if (!hits.length) continue;
+    mentioned = true;
+    const allNegative = /(?:都|全都)(?:不|没)/.test(text);
+    for (const [i, hit] of hits.entries()) {
+      const item = hit[0];
+      const last = hits[i-1];
+      const before = text.slice(last ? last.index + last[0].length : 0, hit.index);
+      const after = text.slice(hit.index + item.length, hits[i+1]?.index);
+      if (allNegative || polarity(before, after)) {
+        rejected.add(item);
+        selected.delete(item);
+        continue;
+      }
+      if (i && /(?:还是|或者|或是|和|跟|也|、)$/.test(before)) uncertain = true;
+      const status = intent(kind, before, after, weights, question);
+      if (status === pass) selected.add(item);
+      if (status === unsure) uncertain = true;
+    }
+  }
+  if (uncertain || selected.size > 1 || [...selected].some(item => rejected.has(item))) {
+    return { state: unsure };
+  }
+  if (!selected.size) return { state: mentioned ? hold : null };
+  return { state: pass, item: [...selected][0] };
+}
+
+function both(...checks) {
+  return checks.includes(hold) ? hold : checks.includes(unsure) ? unsure : pass;
+}
+
+function decision(answer, move = answer) {
+  return { answer, move, joint: both(answer, move) };
+}
+
+const check = (ok, missing = hold) => ok ? pass : missing;
+const accept = /^(?:嗯+|好[啊的呀哇吧嘞]?|行[啊的呀吧]?|可以[啊的呀]?|没问题|没关系|成[啊吧]?|当然可以|没错|对[啊呀的]?|是[的啊呀]?|一言为定|说定了|就这么定了?|就这样定了?|那就这么说定了|太好了|没事|没问题的|就这么办|好的老师|遵命|没问题老师)$/;
+const decline = /不(?:行|想|好意思|方便|可以|能|来|去|要|买|用了|太行)|没(?:有)?(?:空|时间|办法)|有事|改天|算了|去不了|来不了|下次/;
+const evasive = /不知道|不清楚|没想好|不确定|再说吧|没决定|看情况|不一定/;
+
+function parse(text) {
+  // Preserve questions and scope; do not discard a rejection as punctuation.
+  return Array.from(text.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+    .replace(/(不对|说错了|我是说|改成|改坐|改选|换成|算了|改口|但是|不过|可是)/g, '，$1')
+    .matchAll(/([^，,。.!！?？；;…]+)([?？]?)/g),
+  ([, part, q]) => ({
+    text: part.replace(/^(?:可是|但是|不过|嗯+啊?|呃+|那就|那|哦|啊)(?=.)/, ''),
+    question: !!q || /[吗么]$/.test(part),
+  }));
+}
+
+function introduce({s, asking}) {
+  const identity = s.replace(/^(?:喂|您好|你好|社团老师好|老师好|社团老师|老师|请问)+/, '')
+    .replace(/[啊呀呢啦]$/, '');
+  if (asking || !identity || /哪位|不叫|不是|不姓|他叫|她叫|你叫|您叫|谁|找您|找你|我叫你|不知道|我是说/.test(identity)) return decision(hold);
+  if (/^(?:我是|这[里边]是|我叫|我姓|本人是|我的名字[叫是]|是我|我名叫|您可以叫我|叫我|我就是|是)(?:您的?|你的?)?(?:同学|学生)?[\p{Script=Han}a-z]{1,12}$/u.test(identity) ||
+      /^(?:小|老|阿)[\p{Script=Han}]{1,2}$|^[王赵钱孙李周吴郑冯陈林高白常张刘杨黄徐何郭罗马丁许胡谢蔡朱唐曹韩沈杜陆宋董萧曾邓方魏秦程卢苏段余江金钟范吕袁任顾叶姚田石夏][\p{Script=Han}]{1,2}$/u.test(identity)) return decision(pass);
+  return decision(/^(?:我|是我|您好|你好|好|老师|谢谢|我是|我叫)$|天气|想买|喝茶|有空|再见/.test(identity) ? hold : unsure);
+}
+
+function invite({s, yes, clauses}) {
+  const no = decline.test(s) || /很忙|有安排/.test(s);
+  const willing = !no && (yes || /(?:我们|咱们).{0,5}(?:见|去|来)/.test(s) || /我(?:会|要|愿意|能|可以|想|一定|很乐意|当然|肯定)(?:来|去)|(?:好啊|好呀|好的|行啊|可以啊|没问题|好哇|太好啦|太好了|好极了|好主意|当然|乐意|愿意|一定去|一定来|真好)|^(?:好|行|可以)(?:你|我|周|几|哪|什么)/.test(s));
+  const when = clauses.some(c => /什么时候|什么时间|几点|哪天|哪一天|几号|星期几|周几|礼拜几|何时|多会儿|时间怎么定/.test(c.text) ||
+    (c.question && /(?:上午|下午|晚上|点|周[六日天])/.test(c.text)));
+  return decision(check(willing || no), check(willing && when));
+}
+
+function afternoon({s, yes}) {
+  const first = s.split(/晚上|今晚|夜里/)[0];
+  const busy = /^(?:没|没有)$|没(?:有)?(?:空|时间)|不(?:行|成|可以|方便|能|好|在|得空)|来不了|去不了|有(?:点)?事|忙|有(?:一节)?课|有安排|有约|得去|(?:得|要|需要)(?:上课|工作|开会|打|去|考试|复习|学习|看|上班|陪|踢)|在上课|走不开|另有/.test(first.replace(/不忙|没事|没问题|不太忙/g, ''));
+  const free = yes || /有(?:空|时间)|不忙|可以|没事|方便|行啊|行的/.test(first);
+  const evening = /晚上|今晚|晚间|夜里/.test(s) &&
+    !/(?:晚上|今晚).{0,3}(?:没空|没时间|不行|不方便|有事|不去|不来|忙)|不(?:能|想)?(?:改到)?晚上/.test(s.replace(/行不行|好不好|可不可以/g, '')) &&
+    /改(?:在|到|成)?(?:今天)?晚上|要不|不如|换到|(?:晚上|今晚|夜里)(?:我|再|去|来|见|有空|有时间|怎么样|如何|好|呢|可以|行|方便|吧|[一二三四五六七八九十\d]|$)|等到晚上/.test(s);
+  return decision(check(busy || free || /^没[有啊]?$/.test(s)), check(busy && evening));
+}
+
+function transport({clauses, weights, s}) {
+  const pick = select('transport', clauses, /公共汽车|公交车?|公车|巴士|大巴车?|地铁|出租车|的士|打车|网约车|自行车|单车|电动车|火车|飞机|走路|步行|骑车|开车|汽车|顺风车|跑步|摩托车/g, weights);
+  const answer = pick.state ?? (/怎么|几点|在哪|天气|不去|不来|喝|不知道/.test(s) ? hold : unsure);
+  return decision(answer, both(answer, pick.item ? check(/公交|公共汽车|公车|巴士|大巴/.test(pick.item)) : answer));
+}
+
+function duration({s, asking}) {
+  const time = /(?:[一二三四五六七八九十百零两俩几\d]+(?:到[一二三四五六七八九十百零两\d]+)?个?半?|半个?|一?)刻钟|(?:[一二三四五六七八九十百零两俩几\d]+(?:个?半|个|来|多)?|半个?)(?:分钟|小时|钟头|个钟|分(?:左右|就到|吧|钟|$))|(?:半|一|两)个钟/.test(s);
+  if (/点.{0,3}分|点半|多长时间|几分钟|多久|几小时|的课|有.{1,5}小时|睡|练习|上课|电影|打球|学习|等车|昨天|没坐|不知道/.test(s)) return decision(hold);
+  if (asking || /(?:不是|不用|不要|不需要).{1,5}(?:小时|分钟)/.test(s)) return unknown;
+  return decision(check(time, /\d|钟|分|时/.test(s) && !/点|块|元/.test(s) ? unsure : hold));
+}
+
+function drinks({npc, s, yes, clauses, weights}) {
+  // The menu comes from the recorded line, not a global beverage whitelist.
+  const offered = npc.match(/喝(.+?)还是(.+?)？$/)?.slice(1);
+  if (!offered) return unknown;
+  const plan = !/(?:不|没)(?:能|会|想|要)?(?:来|去|见)|改天|晚上(?:不|有事|没空)/.test(s.replace(/不见不散/g, '')) &&
+    (yes || /(?:晚上|今晚|晚点|到时|到时候|一会儿|那时|回头)(?:再|就|我们|咱们)?见|不见不散|说定了|一言为定|就这么定|我会(?:准时)?[来去]|准时到|见面吧|^好[的啊呀吧]?我/.test(s));
+  const prepared = clauses.map(c => ({ ...c,
+    text: c.text.replace(/^(?:好[的啊呀吧]?|行|没问题|(?:晚上|今晚)见)(?=.)/, '')
+      .replace(/(?:第[一1](?:个|种|杯|样)?|前[者面](?:的|那个|那种)?|头一[种个杯])/g, offered[0])
+      .replace(/(?:第[二2](?:个|种|杯|样)?|后[者面](?:的|那个|那种)?|最后一[种个杯])/g, offered[1]),
+  }));
+  const pick = select('drink', prepared, /(?:绿|红|乌龙|花|茉莉|龙井|热|冰|白|普洱)?茶|(?:黑|冰|热)?咖啡|啤酒|奶茶|果汁|橙汁|可乐|牛奶|开水|汽水|水|雪碧|酒|拿铁|美式|饮料|豆浆|酸奶/g, weights);
+  const picked = pick.item?.replace(/^(?:热|冰|黑)/, '');
+  const answer = pick.state === pass ? check(offered.includes(picked) || /^(?:绿|红|乌龙|花|茉莉|龙井|白|普洱)茶$/.test(picked) && offered.includes('茶'))
+    : pick.state ?? (/^(?:好[啊的]?|行|晚上见|没问题|不见不散)$|都不|不喝|随便|你呢|随意|别的|不知道|没想好|喝什么/.test(s) ? hold : unsure);
+  return decision(answer, both(check(plan), answer));
+}
+
+function goods({s, clauses, weights}) {
+  const pick = select('goods', clauses, /(?:(?:大?红|白|黄|黑|蓝|绿|灰|粉|紫|橙|棕)色?的?)?(?:衬衫|衬衣|裙子?|裤子?|毛衣|衣服|上衣|鞋子?|外套|大衣|西装|夹克|帽子?|围巾|t恤衫?|短袖|包|书|礼物|蛋糕|袜子?|手表|苹果|手机|电脑|铅笔|饮料)/g, weights);
+  const answer = pick.state ?? (/只看|随便|不买|颜色|红[的色]?|多少钱|天气|看看|不需要/.test(s) ? hold : unsure);
+  if (!pick.item) return decision(answer);
+  const red = /红色?|红的/.test(pick.item) || /(?:想要|要|买|喜欢|选|挑|是|就|^|衬[衣衫])红(?:色|的)/.test(s);
+  const conflict = /不(?:想|要|买|是|喜欢)*红|不要.{0,3}衬[衣衫]|(?:白|蓝|绿|黑)色?的?衬[衣衫]/.test(s);
+  return decision(answer, check(red && !conflict && /衬[衣衫]/.test(pick.item)));
+}
+
+function opinion({s}) {
+  const view = /漂亮|好看|难看|不错|不怎么样|不太好|好极了|挺好|很好|真好|喜欢|合适|不合身|合身|合我|满意|不赖|(?:太|有点儿?|真|挺)(?:大|小|短|长|贵|紧|宽|红)|还(?:可以|好|行|不错)|一般|丑|不行|适合|很美|挺美|挺棒|时髦|好极|不够|不好|好漂亮|可以$/.test(s);
+  const price = !/不问|不想知道|不知道|不要问/.test(s) && /多少(?:钱|块|元|啊|呢|嘛|$)|几块|几元|怎么卖|什么价|价钱呢|价格呢|价位|贵不贵|贵吗|要价多少/.test(s);
+  const echo = /(?:喜欢|好看|漂亮|合适|满意|怎么样|不错)吗|好不好看|漂不漂亮|你觉得|您觉得/.test(s);
+  const answer = check(view && !echo);
+  return decision(answer, both(answer, check(price)));
+}
+
+function bargain({s, yes}) {
+  const costly = !/不(?:算|是|太|怎么)?贵|不高|不嫌贵/.test(s) &&
+    /贵|太多|太高|有点高|高了|买不起|超(?:出|过)?预算|钱不够|没那么多钱|太吓人|付不起|不便宜/.test(s);
+  const cut = !/不用|别|不要|不想/.test(s) &&
+    /便宜(?:点|些|一些|一?点儿?|吗|行吗|不|一点)|少(?:收|算|一|点|些|几|[十百\d])|打.{0,2}折|优惠|降(?:价|一|点)|低(?:一|点)|能便宜|可以便宜|便宜些|能省|(?:八十|七十|六十|五十|[1-9]\d)(?:块钱?|元)?(?:行|可以|怎么样|吧|好)/.test(s);
+  return decision(check(costly || cut || yes || /一百|100|块钱|不贵|这个价|不买|我要|买了|不行|算了|便宜|我没钱/.test(s)), check(costly && cut));
+}
+
+function purchase({s, yes, asking}) {
+  const no = /不(?:想|能|会)?(?:买|要|行)|算了|太贵|贵了|再看看|不要了|不合适|买不起|再便宜|能不能便宜/.test(s);
+  const buy = !no && (!asking || /(?:结账|付款|包|付钱|刷卡)/.test(s)) &&
+    /(?:我|就|那|好|决定|要|想|^)(?:就|来)?(?:买(?:下|了|这|它|吧|一|$)|要(?:这|了|它|一|那)|拿(?:这|了|它))|这件(?:我)?(?:要|买|拿)|包(?:起来|好|一下|上)|结[帐账]|付(?:钱|款)|刷卡|给你钱|给您钱|给您?八十|成交|买单/.test(s);
+  return decision(check(yes || no || buy || /八十|80|价钱|便宜|还能少|贵|多少钱/.test(s)), check(buy));
+}
+
+function recipient({s, clauses, weights}) {
+  const prepared = clauses.map(c => ({ ...c,
+    text: c.text.replace(/(?:我的?)?(?:好朋友|朋友|同学)(?=星豆)/, ''),
+  }));
+  const pick = select('recipient', prepared, /星豆|xingdou|(?:好|女|男)?朋友|同学|老师|妹妹|姐姐|弟弟|哥哥|父母|妈妈?|爸爸?|同事|自己|家人|女儿|儿子|奶奶|爷爷|爱人|[小老][\p{Script=Han}]/gu, weights);
+  if (pick.item) return decision(pass, check(/^(星豆|xingdou)$/.test(pick.item)));
+  if (pick.state) return decision(pick.state);
+  if (/^(?:是)?(?:给|送给|买给)?(?:他|她|我|你|您|[王赵李林陈张白高][\p{Script=Han}]{1,2})(?:买的|的)?$/u.test(s)) return decision(pass, hold);
+  return decision(/给谁|多少钱|不送|不是给|不知道/.test(s) ? hold : unsure);
+}
+
+function preference({s, yes, asking}) {
+  if (asking || /^(?:我|你|他)(?!觉得|知道|想她)/.test(s) && !s.includes('她') || /问她|不知道|不清楚|不确定/.test(s)) return decision(hold);
+  const no = /不(?:太|怎么|是很|大|是|怎么会)?(?:喜欢|爱|是|对)|讨厌|不[啊呀]?$|更喜欢(?:白|黑|蓝)|不感兴趣/.test(s);
+  const positive = yes || /喜欢|爱|最爱|中意|偏爱|没错|当然|是的|对啊|正是|特别爱|肯定|没问题|是她.*颜色/.test(s);
+  const other = /(?:喜欢|爱)(?:的是)?(?:蓝|黑|白|绿|黄|粉)/.test(s) && !/红/.test(s);
+  return decision(check(no || (positive && !other)), check(!no && positive && !other));
+}
+
+function difficulty({s, asking}) {
+  const speech = /说|发音|语音|口语|声调|读音|开口|念|音调|吐字|读不准|拼音/.test(s);
+  const problem = !asking && !/不难|没(?:有)?(?:什么)?(?:问题|困难)|没有困难|不慢|没事/.test(s) &&
+    /不好(?!听)|不会|不太会|得慢|很慢|太慢|有点慢|比较慢|不准|不清楚|不对|困难|吃力|很难|太难|有点难|难[啊了]?$|不流利|不标准|不行|很差|太差|跟不上|有(?:点儿?|些)?问题|不懂|听不|不敢|忘|记不|常错|出错|老是错|说不|不出来|不熟|紧张|不快|不够|说错|不自然|不顺|结巴|卡[壳住]|不太好|不太准|不太标准|不太流利/.test(s);
+  return decision(check(problem || /没(?:有)?(?:什么)?问题/.test(s)), check(problem && speech));
+}
+
+function meeting({s, yes, asking}) {
+  const practice = /练|复习|辅导|教我|学中文|说中文|说汉语|纠正/.test(s);
+  const meet = /见(?:个?面|您|你)|找您|找你|面谈|当面|碰面|约|去您|去办公室|到办公室|来办公室|一起|陪我|跟您|和您|跟你|和你/.test(s);
+  const request = asking || /想|请|希望|能不|可不可|我们|咱们|可否|方便|有空|行不行|好不好|吧$/.test(s);
+  const no = /不(?:想|要|能|用|会|去|打算|方便)|没空|自己练|一个人|(?:和|跟|找|请)(?:同学|别人|他|她|朋友)/.test(s);
+  return decision(check(yes || practice || meet || /听录音|多听|知道了|明白|谢谢|记住/.test(s)), check(!no && practice && meet && request));
+}
+
+function appointment({s, yes, asking}) {
+  const no = decline.test(s) || /没空|不去|不来|不在|去不了|上午|晚上|后天|今天/.test(s);
+  const when = /明天的?下午|明儿下午|明午|明天下半天/.test(s);
+  const office = /(?:到|去|来|在|上|回)(?:您|你|老师|社团老师)?的?办公室|办公室(?:见|等|找|碰面)/.test(s) &&
+    !/办公室(?:在哪|怎么走|有人|开门|大不大)|不去|不来|不在/.test(s);
+  const confirm = !no && !asking && (yes || when || /那时|到时|明天见|下午见|我有空|我可以|我也行|就这么定|没问题|我会准时/.test(s));
+  return decision(check(confirm || no || office || when || yes || /几点|有空|什么时候|谢谢|明天/.test(s)), check(confirm && office));
+}
+
+function focus({s, clauses, weights}) {
+  const pick = select('topic', clauses, /(?:中文|汉语)?(?:发音|口语|听力|写作|语法|生词|单词|词汇|阅读|声调|拼音|对话|会话|汉字|写字|听写|朗读|说话|作文|打字|课文|翻译|句子|读音|语音|语调|认字|听说|语速|日常对话)|说中文|说汉语|说普通话|看书|读书|中文|汉语|普通话|唱歌|打球|篮球|钢琴|数学|英语|写汉字/g, weights);
+  if (pick.state) return decision(pick.state);
+  if (/不想|不练|什么|不知道|没想好|明天见|办公室|都可以|^练习?$/.test(s)) return decision(hold);
+  // Open slot: a stated focus isn't limited to a menu of course concepts.
+  return decision(check(/^(?:我)?(?:很想|想|要|希望|打算|最想)(?:多)?练习?[\p{Script=Han}]{2,10}$/u.test(s), unsure));
+}
+
+function thanks({s, yes, asking}) {
+  const thank = !/不(?:用|要|想)?谢/.test(s) && /谢谢|多谢|感谢|辛苦|麻烦您了|太感激/.test(s);
+  const no = decline.test(s) || /明天不|后天|今天|不能/.test(s);
+  const tomorrow = !no && !asking && (yes || /明天(?:下午)?(?:我)?(?:一定|会|再|准时|去|来|到|见|找|过|没问题|可以|办公室|好|有空)|(?:我|好|那|就)明天(?:下午)?$|到时(?:候)?见|明儿见|明日见|我会准时|一定到|不见不散/.test(s));
+  return decision(check(thank || tomorrow || no || /听录音|先听|办公室|知道了|明白|记住|我会/.test(s)), check(thank && tomorrow));
+}
+
+const scripts = {
+  invitation: [introduce, invite, afternoon, transport, duration, drinks],
+  shopping: [goods, opinion, bargain, purchase, recipient, preference],
+  teacher: [introduce, difficulty, meeting, appointment, focus, thanks],
+};
+
+function assess(turn, text, weights) {
+  const clauses = parse(text);
+  const s = clauses.map(c => c.text).join('');
+  const asking = clauses.some(c => c.question);
+  const yes = clauses.some(c => !c.question && accept.test(c.text));
+  if (!s || !/\p{Script=Han}/u.test(s) && !/^(?:[a-z]+|\d+)$/.test(s)) return unknown;
+  if (evasive.test(s) && clauses.length === 1) return decision(hold);
+  const [id, number] = turn.id.split('-');
+  const fn = scripts[id]?.[Number(number) - 1];
+  if (!fn) return unknown;
+  return fn({ npc: turn.npc, s, yes, clauses, asking, weights });
+}
+
+function createLab(turns, weights, { scoreLocalReply, usableReply }) {
+  const byId = new Map(turns.map(turn => [turn.id, turn]));
+  function run(turn, text, method) {
+    if (!turn || typeof text !== 'string' || !usableReply(text)) return unknown;
+    if (method === 'baseline') return baseline(scoreLocalReply, turn, text);
+    return assess(turn, text, method === 'hybrid' ? weights : null);
+  }
+  function compare({ id, turn, text }) {
+    const prompt = byId.get(turn);
+    return { id, baseline: run(prompt, text, 'baseline'),
+      rules: run(prompt, text, 'rules'), hybrid: run(prompt, text, 'hybrid') };
+  }
+  return { compare, run };
+}
+const cues = {
+  invitation: [/(?:我是|我叫|我姓|我的名字[叫是])[\p{L}\p{N}]/u, /什么时候|什么时间|几点|哪天|几号|星期几|周几|^(好[啊呀的吧]?|可以)$/, /晚上|今晚|下午.{0,3}(忙|有事|没空|没时间|打球|开会)/, /公共汽车|公交|公车|巴士/, /小时|分钟|刻钟|钟头/, /茶|咖啡|晚上见/],
+  shopping: [/衬衫|衣服|红色|红的|^红$/, /漂亮|不错|好看|^很好$|多少钱|多少块|怎么卖|什么价/, /贵(?!姓)|便宜|少一点|打折/, /这件|我买(了|下|它|吧|$)|^(好[的吧]?|可以|行)$/, /星豆|xingdou/, /喜欢红|她(很|最|非常)?喜欢(的|啊)?$|^(对|是|喜欢)(的|啊)?$/],
+  teacher: [/(?:我是|我叫|我姓|我的名字[叫是])[\p{L}\p{N}]/u, /说中文|说话|发音|中文说|说得.{0,2}(慢|不好)/, /见面|练习|一起练/, /明天下午|办公室/, /发音|说中文|说话|练习中文|口语|听力|声调/, /谢谢|明天见|明天来|明天去/],
+};
+function usableReply(text) {
+  return text.length <= 240 && /[\p{L}\p{N}]/u.test(text) &&
+    !/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text);
+}
+
+
+function scoreLocalReply(mission, turn, text) {
+  const normalized = text.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, '');
+  return { matched: cues[mission.id][turn].test(normalized) };
+}
+const local = { scoreLocalReply, usableReply };
+
+const weights = {"$":-0.08371,"X":-0.08371,"X$":-0.24375,"X了":0.2544,"X今":-0.1138,"X准":0.17945,"X凉":-0.19699,"X去":0.10662,"X吗":0.1451,"X吧":0.2989,"X在":-0.12684,"X多":-0.27918,"X太":-0.51073,"X好":0.81512,"X就":0.89494,"X已":-0.11792,"X很":-0.38178,"X怎":-0.25966,"X放":-0.10414,"X是":-0.21251,"X来":-0.36404,"X的":0.10817,"X真":-0.18113,"X过":0.3435,"X还":-0.13745,"^":-0.08371,"^X":-1.20059,"^他":-1.16728,"^你":-0.97597,"^可":0.38905,"^咱":0.18971,"^哪":-0.09791,"^她":-0.68216,"^学":-0.19833,"^就":0.43401,"^帮":0.15191,"^想":0.92481,"^我":0.46687,"^是":0.49187,"^有":-0.1355,"^比":0.26978,"^给":0.21015,"^能":0.31814,"^要":0.10198,"^请":0.37698,"^还":-0.11407,"^这":-0.11247,"^那":-0.0193,"^麻":0.29461,"bias":-0.08371,"一":0.72909,"一下":0.14586,"一个":0.09891,"一件":0.14375,"一份":0.11017,"一杯":0.2304,"下":0.14586,"下X":0.14586,"不":-0.14794,"不可":0.05127,"不就":0.10198,"不知":-0.40867,"不能":0.27638,"不要":-0.1689,"个":0.20073,"个X":0.20073,"么":-0.36615,"么写":-0.10434,"么意":-0.10649,"么样":-0.05097,"么走":-0.10434,"乘":0.21678,"乘X":0.21678,"买":-0.19172,"买X":0.10612,"买了":-0.29784,"了":-0.38706,"了$":0.24878,"了X":-0.4932,"了吗":-0.14264,"亮":-0.10391,"亮$":-0.10391,"什":-0.10649,"什么":-0.10649,"今":-0.1138,"今天":-0.1138,"他":-1.37164,"他X":-0.09834,"他们":-0.13698,"他会":-0.1179,"他想":-0.67922,"他的":-0.10602,"他送":-0.23318,"以":0.53539,"以喝":0.10682,"以来":0.12021,"以点":0.03952,"以给":0.09328,"以要":0.17556,"们":0.05274,"们去":-0.07347,"们喜":-0.0635,"们练":0.18971,"件":0.17547,"件X":0.17547,"份":0.31499,"份X":0.31499,"会":0.03333,"会坐":-0.1179,"会搭":0.15123,"你":-0.97597,"你卖":-0.12639,"你喜":-0.17001,"你坐":-0.30897,"你能":-0.09834,"你要":-0.1689,"你觉":-0.05097,"你说":-0.05239,"写":-0.10434,"写$":-0.10434,"决":0.13466,"决定":0.13466,"准":0.462,"准备":0.462,"凉":-0.19699,"凉了":-0.19699,"刚":-0.28996,"刚才":-0.28996,"别":0.10365,"别想":0.10365,"卖":-0.2443,"卖X":-0.12639,"卖完":-0.11792,"去":0.01714,"去$":0.35298,"去买":-0.07347,"去吧":0.09714,"去过":-0.35951,"可":0.53539,"可不":0.05127,"可以":0.53539,"吗":-0.08799,"吗$":-0.08799,"吧":0.39604,"吧$":0.39604,"听":-0.31188,"听$":-0.11557,"听说":-0.19631,"咱":0.18971,"咱们":0.18971,"哪":-0.20205,"哪里":-0.20205,"啦":0.24942,"啦$":0.24942,"喜":-0.00102,"喜欢":-0.00102,"喝":-0.28903,"喝$":-0.118,"喝X":0.04332,"喝点":0.09231,"喝过":-0.30666,"在":-0.23097,"在哪":-0.10414,"在那":-0.12684,"坐":-0.14161,"坐X":-0.14161,"备":0.462,"备坐":0.15788,"备的":0.17945,"备给":0.12467,"多":-0.32619,"多$":-0.047,"多少":-0.12833,"多远":-0.15085,"够":0.3401,"够了":0.3401,"天":-0.41164,"天买":-0.29784,"天没":-0.1138,"太":-0.51073,"太慢":-0.10413,"太甜":-0.10413,"太贵":-0.10413,"太难":-0.19833,"她":-0.68216,"她想":-0.47501,"她来":-0.06133,"她点":-0.14582,"好":0.55532,"好$":0.15491,"好了":0.81512,"好听":-0.11557,"好喝":-0.118,"好看":-0.18113,"学":0.06596,"学X":-0.0799,"学一":0.14586,"完":-0.11792,"完了":-0.11792,"定":0.48385,"定X":0.08248,"定了":0.26672,"定选":0.13466,"少":-0.12833,"少钱":-0.12833,"就":1.45421,"就X":0.35637,"就乘":0.09714,"就够":0.3401,"就好":0.30542,"就定":0.08248,"就行":0.24942,"就要":0.02328,"已":-0.11792,"已经":-0.11792,"希":0.14718,"希望":0.14718,"帮":0.29748,"帮我":0.29748,"很":-0.5793,"很多":-0.047,"很好":-0.38408,"很有":-0.0443,"很漂":-0.10391,"得":-0.05097,"得X":-0.05097,"怎":-0.25966,"怎么":-0.25966,"思":-0.15079,"思$":-0.15079,"想":0.66687,"想喝":0.09231,"想坐":0.12738,"想学":0.26429,"想挑":0.14375,"想搭":0.19227,"想来":-0.07431,"想点":-0.20075,"想练":-0.07287,"想要":-0.09506,"想试":0.33275,"想送":0.10012,"想选":-0.14303,"意":-0.15079,"意思":-0.15079,"慢":-0.10413,"慢了":-0.10413,"我":1.23516,"我X":0.26482,"我一":0.0307,"我不":-0.40867,"我会":0.15123,"我决":0.13466,"我准":0.15788,"我刚":-0.28996,"我去":-0.35951,"我可":0.14634,"我听":-0.19631,"我喝":-0.30666,"我就":0.02328,"我希":0.14718,"我想":0.40442,"我打":0.29923,"我拿":0.17728,"我昨":-0.29784,"我更":0.35092,"我来":0.14067,"我点":0.15191,"我特":0.10365,"我看":-0.31626,"我能":0.24989,"我要":0.10182,"我见":-0.26209,"我还":0.17747,"我选":0.26672,"我需":0.19238,"才":-0.28996,"才说":-0.28996,"打":0.29923,"打算":0.29923,"拿":0.17728,"拿X":0.14556,"拿件":0.03172,"挑":0.14375,"挑一":0.14375,"搭":0.3435,"搭X":0.3435,"放":-0.10414,"放在":-0.10414,"昨":-0.29784,"昨天":-0.29784,"是":0.18394,"是X":-0.34235,"是什":-0.10649,"是他":-0.10602,"是准":0.12467,"是给":0.06947,"是送":0.3672,"是选":0.17747,"更":0.35092,"更喜":0.23249,"更想":0.11843,"有":-0.83229,"有X":-0.65054,"有吗":-0.09045,"有很":-0.047,"有意":-0.0443,"有没":-0.1355,"望":0.14718,"望练":0.14718,"来":0.27772,"来一":0.29861,"来了":-0.36404,"来份":0.20482,"来杯":-0.03463,"来点":0.2343,"来过":-0.06133,"杯":0.19576,"杯X":0.19576,"样":-0.05097,"样$":-0.05097,"欢":-0.00102,"欢X":0.06248,"欢喝":-0.0635,"比":0.26978,"比较":0.26978,"没":-0.2493,"没了":-0.1138,"没有":-0.1355,"漂":-0.10391,"漂亮":-0.10391,"点":0.44786,"点X":0.59368,"点了":-0.14582,"烦":0.29461,"烦来":0.19254,"烦给":0.10207,"特":0.10365,"特别":0.10365,"甜":-0.10413,"甜了":-0.10413,"的":-0.16074,"的$":0.33212,"的是":-0.34235,"的颜":-0.15051,"看":-0.49739,"看$":-0.18113,"看见":-0.31626,"真":-0.18113,"真好":-0.18113,"知":-0.40867,"知道":-0.40867,"算":0.29923,"算乘":0.11964,"算买":0.17959,"练":0.38559,"练X":0.38559,"经":-0.11792,"经卖":-0.11792,"给":0.44171,"给X":0.17105,"给他":-0.09834,"给我":0.369,"能":0.46968,"能不":0.27638,"能来":0.12429,"能点":0.27638,"能给":-0.05659,"能要":0.1256,"色":-0.15051,"色很":-0.15051,"行":0.24942,"行啦":0.24942,"要":0.45665,"要X":0.14268,"要一":0.11017,"要不":-0.06692,"要个":0.10182,"见":-0.57834,"见了":-0.31626,"见过":-0.26209,"觉":-0.05097,"觉得":-0.05097,"试":0.33275,"试X":0.21118,"试练":0.12157,"试试":0.33275,"说":-0.53866,"说的":-0.34235,"说过":-0.19631,"请":0.37698,"请帮":0.14556,"请来":0.1997,"请给":0.03172,"贵":-0.10413,"贵了":-0.10413,"走":-0.10434,"走$":-0.10434,"较":0.26978,"较想":0.26978,"边":-0.24795,"边$":-0.12684,"边有":-0.12112,"过":-0.84239,"过X":-1.18589,"过去":0.3435,"还":-0.07406,"还是":0.24694,"还有":-0.321,"这":-0.11247,"这里":-0.11247,"远":-0.15085,"远$":-0.15085,"送":0.23414,"送X":0.3672,"送给":-0.13306,"选":0.43581,"选X":0.16909,"选定":0.26672,"道":-0.40867,"道X":-0.40867,"那":-0.14614,"那我":0.10182,"那边":-0.24795,"里":-0.31452,"里$":-0.10414,"里有":-0.21038,"钱":-0.12833,"钱$":-0.12833,"难":-0.19833,"难了":-0.19833,"需":0.19238,"需要":0.19238,"颜":-0.15051,"颜色":-0.15051,"麻":0.29461,"麻烦":0.29461};
+const turns = [{"id": "invitation-1", "npc": "你好，我接到你的电话啦，怎么称呼你？", "goal": "Introduce yourself with an invented name."}, {"id": "invitation-2", "npc": "周末来我家做灯笼吧，你愿意来吗？", "goal": "Say yes to making lanterns and ask what time to come."}, {"id": "invitation-3", "npc": "那天下午你能抽出时间吗？", "goal": "Explain why the afternoon is busy and propose meeting in the evening."}, {"id": "invitation-4", "npc": "改到晚上吧！你打算用什么交通工具过来？", "goal": "Tell your host you plan to take a bus."}, {"id": "invitation-5", "npc": "从你那里坐公交车到我家，大概要多久？", "goal": "Estimate the length of the bus ride."}, {"id": "invitation-6", "npc": "那就今晚碰面吧。做灯笼时你想喝茶还是咖啡？", "goal": "Confirm the evening get-together and pick one of the two drinks offered."}, {"id": "shopping-1", "npc": "欢迎光临舞台服装店！你在找哪种衣服？", "goal": "Ask to buy a red shirt for the show."}, {"id": "shopping-2", "npc": "你看看这件，觉得这个款式怎么样？", "goal": "Give an opinion on the style and ask how much it costs."}, {"id": "shopping-3", "npc": "这件的标价是一百二十元。", "goal": "Say the price is too high and ask for a discount."}, {"id": "shopping-4", "npc": "那给你算九十元吧。", "goal": "Agree to this price and make the purchase."}, {"id": "shopping-5", "npc": "你买的这件演出服要送给谁呀？", "goal": "Name the fictional performer 星豆 (Xīngdòu) as the recipient."}, {"id": "shopping-6", "npc": "星豆平常也喜欢红色吗？", "goal": "Confirm that she enjoys wearing red."}, {"id": "teacher-1", "npc": "你好，这里是朗读社。打电话的是哪位同学？", "goal": "Tell the club teacher who you are. Use a fictional name."}, {"id": "teacher-2", "npc": "你读台词的时候遇到了什么困难？", "goal": "Describe a problem with speaking or pronunciation."}, {"id": "teacher-3", "npc": "听一听示范录音，多练几遍会有帮助。", "goal": "Ask the teacher to meet you for a joint practice session."}, {"id": "teacher-4", "npc": "我明天下午可以留点时间给你。", "goal": "Confirm the proposed time and say you will visit the office."}, {"id": "teacher-5", "npc": "这次见面你最希望练哪一项？", "goal": "Identify a practice focus of your choice."}, {"id": "teacher-6", "npc": "先听示范，明天咱们再一起练。", "goal": "Express thanks and confirm that you will meet tomorrow."}];
+const lab = createLab(turns, weights, local);
+const el = id => document.getElementById(id);
+const task = el('task'), reply = el('reply'), compare = el('compare');
+const notice = el('notice'), table = document.querySelector('table');
+
+const stories = { invitation: 'Invitation', shopping: 'Shopping', teacher: 'Teacher' };
+for (const turn of turns) {
+  const [story, n] = turn.id.split('-');
+  task.add(new Option(stories[story] + ' · ' + n + ' · ' + turn.npc, turn.id));
+}
+
+function invalidate() {
+  compare.disabled = !local.usableReply(reply.value);
+  table.hidden = true;
+  table.tBodies[0].replaceChildren();
+  notice.textContent = reply.value && compare.disabled
+    ? 'Enter recognizable words (up to 240 characters).' : 'Ready · checks run on this device.';
+}
+
+function reset() {
+  const turn = turns[task.selectedIndex];
+  el('line').textContent = turn.npc;
+  el('goal').textContent = turn.goal;
+  reply.value = '';
+  invalidate();
+}
+
+function showResults() {
+  if (!local.usableReply(reply.value)) return invalidate();
+  const result = lab.compare({ turn: task.value, text: reply.value });
+  table.tBodies[0].replaceChildren();
+  for (const method of ['baseline', 'rules', 'hybrid']) {
+    const row = table.tBodies[0].insertRow();
+    const header = document.createElement('th');
+    header.scope = 'row';
+    header.textContent = method[0].toUpperCase() + method.slice(1);
+    row.append(header);
+    for (const check of ['answer', 'move', 'joint']) {
+      const cell = row.insertCell();
+      if (method === 'baseline' && check !== 'joint') {
+        cell.textContent = '—';
+      } else {
+        const status = result[method][check];
+        cell.className = status;
+        cell.textContent = status;
+      }
+    }
+  }
+  notice.textContent = 'Rules and Hybrid need two passes. A dash means the baseline cannot assess that check.';
+  table.hidden = false;
+}
+
+task.onchange = reset;
+reply.oninput = invalidate;
+compare.onclick = showResults;
+el('clear').onclick = () => { reset(); reply.focus(); };
+for (const control of [task, reply, el('clear')]) control.disabled = false;
+reset();
+window.addEventListener('pagehide', reset);
+window.addEventListener('pageshow', reset);
+</script>
+</body></html>

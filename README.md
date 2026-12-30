@@ -2,7 +2,15 @@
 
 A static, on-device speech benchmark for short Mandarin phrases. No build, server API, analytics, GPU or cross-origin isolation. The page uses a single WebAssembly worker, not browser speech recognition.
 
-## Try it
+## [Role Play assessment](https://jduudle.github.io/mandarin-offline-test/assessment/)
+
+This separate text experiment has **three fictional scenes with six turns each**, not the 18 revised stories. Pick a turn and type an invented Mandarin reply. For example, on **Invitation · 4**, compare `我坐地铁来。` with `我坐公交车来。` Both name a way to travel, but only the second follows **Your Move** and chooses a bus.
+
+The baseline looks for topical cues and gives only a joint result. Rules and Hybrid check the answer and the move separately; both checks must pass. An uncertain result means the method couldn't tell. Hybrid adds a small local classifier on five turns. These methods can misread language, including who said or did something. This is not a validated measure of ability and gives no course credit.
+
+No microphone or speech download is needed. Replies stay in memory. After loading, try new replies with the connection off. To reopen offline, wait for **Role Play saved for offline use** first. Browser storage can be evicted. The speech test has its own cache: visit it separately while online. If you have the older speech page cached, open it online, close its tabs and reopen to see the new link.
+
+## Try the speech benchmark
 
 1. In a recent Safari or Chrome, open the HTTPS site in a normal tab. Tap **Download & load**. The page shell is cached automatically; only missing files are downloaded on request. If a transfer fails, retrying reuses any verified file already saved.
 2. Wait for **Offline ready**. Tap **Record**, allow microphone access and wait for **Recording**. Say `你好，今天天气很好。` and tap **Stop & transcribe**. Capture stops automatically at 12 seconds. Keep the page visible.
@@ -28,4 +36,8 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root"
 
 Visit `http://127.0.0.1:8080/mandarin-offline-test/`. Run `node --test` with Node 22.7+ for asset, cache, progress and recording lifecycle tests. For an end-to-end check, use a fresh browser profile, follow the steps above with a nonidentifying phrase, then stop the server before reopening. Confirm repeated recognition, no requests carrying audio or text and no model downloads on cached runs. Also try denying the mic and retrying.
 
-GitHub Pages source: `docs/`, with relative URLs. Bump the shell cache version in `docs/sw.js` when changing shell files. See [notices and pinned sources](docs/notices.txt). The model pack concatenates the int8 ONNX files and tokens in the listed order; both `.bin` files use gzip level 9. See [the asset manifest](docs/assets.js) for exact download sizes and SHA-256 hashes.
+For Role Play, visit `http://127.0.0.1:8080/mandarin-offline-test/assessment/` directly and via the speech page. After both pages are cached, stop the server, reload, compare new replies and follow both links. Check that typing and comparing make no requests and that a reload clears the reply.
+
+GitHub Pages source: `docs/`, with relative URLs. Bump the corresponding shell cache version in `docs/sw.js` or `docs/assessment/sw.js` when changing shell files. The assessment shell frames the self-contained demo to preserve its hash-pinned content security policy. Keep the demo with its [notice](docs/assessment/demo/NOTICE.txt).
+
+For the speech benchmark, see [notices and pinned sources](docs/notices.txt). The model pack concatenates the int8 ONNX files and tokens in the listed order; both `.bin` files use gzip level 9. See [the asset manifest](docs/assets.js) for exact download sizes and SHA-256 hashes.
