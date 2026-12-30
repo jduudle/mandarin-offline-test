@@ -46,8 +46,10 @@ test('a corrupt local file is evicted without silently starting a download', asy
   assert.deepEqual(removed, [file.path]);
 });
 
-test('shell stays within the project and leaves other caches and requests alone', async () => {
-  const scope = 'https://example.org/mandarin-offline-test/';
+const root = 'https://example.org/mandarin-offline-test/';
+
+async function installShell(path) {
+  const scope = root + path;
   const handlers = {};
   const removed = [];
   let urls;
@@ -62,23 +64,47 @@ test('shell stays within the project and leaves other caches and requests alone'
   };
   const caches = {
     open: async () => cache,
-    keys: async () => ['other-app', 'mandarin-offline-test:shell:https://example.org/other/:1'],
+    keys: async () => [
+      'other-app', 'mandarin-offline-test:shell:https://example.org/other/:1',
+      'mandarin-offline-test:assets:' + root, 'mandarin-offline-test:shell:' + root + ':4',
+      'mandarin-offline-test:shell:' + root + 'assessment/:0',
+    ],
     delete: key => removed.push(key),
   };
-  runInNewContext(await readFile(new URL('sw.js', site), 'utf8'), { self, caches, URL, Request });
+  runInNewContext(await readFile(new URL(path + 'sw.js', site), 'utf8'), { self, caches, URL, Request });
   for (const name of ['install', 'activate']) {
     await new Promise(resolve => handlers[name]({ waitUntil: resolve }));
   }
-  assert.deepEqual(removed, []);
   assert.ok(urls.every(url => url.startsWith(scope) && !url.endsWith('.bin')));
-  await Promise.all(urls.map(url => readFile(new URL(url.slice(scope.length), site))));
+  await Promise.all(urls.map(url => readFile(new URL(url.slice(root.length), site))));
   function intercept(url, method = 'GET') {
     let response;
     handlers.fetch({ request: { method, url }, respondWith: value => { response = value; } });
     return response;
   }
   assert.equal(await intercept(scope), scope + 'index.html');
+  return { removed, intercept, scope };
+}
+
+test('speech shell upgrade leaves the model cache and Role Play alone', async () => {
+  const { removed, intercept, scope } = await installShell('');
+  assert.deepEqual(removed, ['mandarin-offline-test:shell:' + scope + ':4']);
+  assert.equal(intercept(scope + 'assessment/'), undefined);
+  assert.equal(intercept(scope + 'assessment/index.html'), undefined);
   assert.equal(intercept(scope + 'app.js', 'POST'), undefined);
   assert.equal(intercept(scope + 'vendor/mandarin.bin'), undefined);
   assert.equal(intercept('https://example.org/app.js'), undefined);
+});
+
+test('Role Play reopens from its own shell without intercepting speech requests', async () => {
+  const { removed, intercept, scope } = await installShell('assessment/');
+  assert.deepEqual(removed, ['mandarin-offline-test:shell:' + scope + ':0']);
+  for (const path of ['index.html', 'style.css', 'offline.js', 'demo/index.html', 'demo/NOTICE.txt']) {
+    assert.equal(await intercept(scope + path), scope + path);
+  }
+  assert.equal(await intercept(scope + '?visit=2'), scope + 'index.html');
+  assert.equal(intercept(scope + 'demo/index.html', 'POST'), undefined);
+  assert.equal(intercept(scope + 'unknown'), undefined);
+  assert.equal(intercept(root), undefined);
+  assert.equal(intercept(root + 'vendor/mandarin.bin'), undefined);
 });

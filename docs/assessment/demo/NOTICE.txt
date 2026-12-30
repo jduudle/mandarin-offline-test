@@ -1,0 +1,11 @@
+Mandarin practice · Two checks
+
+Original first-party demonstration software and hand-written synthetic scenarios.
+The local intent model is an original logistic regression trained on 112 fictional
+masked selection and mention patterns. It uses no pretrained weights or external
+training corpus. Only the numeric fit and short feature keys are included, not
+the training patterns. No third-party libraries, fonts, images, audio or other
+licensed media are bundled. The page uses standard browser features and system fonts.
+
+Copyright remains with the respective rights holders. No open-source license
+or permission to redistribute this package is granted by this notice.
