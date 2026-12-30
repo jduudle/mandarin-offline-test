@@ -4,7 +4,7 @@ A static, on-device speech benchmark for short Mandarin phrases. No build, serve
 
 ## [Role Play assessment](https://jduudle.github.io/mandarin-offline-test/assessment/)
 
-This separate text experiment has **three fictional scenes with six turns each**, not the 18 revised stories. Pick a turn and type an invented Mandarin reply. For example, on **Invitation · 4**, compare `我坐地铁来。` with `我坐公交车来。` Both name a way to travel, but only the second follows **Your Move** and chooses a bus.
+This separate text experiment has **three fictional scenes with six turns each**. Pick a turn and type an invented Mandarin reply. For example, on **Invitation · 4**, compare `我坐地铁来。` with `我坐公交车来。` Both name a way to travel, but only the second follows **Your Move** and chooses a bus.
 
 The baseline looks for topical cues and gives only a joint result. Rules and Hybrid check the answer and the move separately; both checks must pass. An uncertain result means the method couldn't tell. Hybrid adds a small local classifier on five turns. These methods can misread language, including who said or did something. This is not a validated measure of ability and gives no course credit.
 
