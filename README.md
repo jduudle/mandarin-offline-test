@@ -1,6 +1,6 @@
 # Mandarin offline test
 
-A static, on-device speech benchmark for short Mandarin phrases. No build, server API, analytics, GPU or cross-origin isolation. The page uses a single WebAssembly worker, not browser speech recognition.
+Try two on-device Mandarin experiments: a speech benchmark for short phrases and a Role Play assessment for typed replies. Both are static pages. No build, server API, analytics, GPU or cross-origin isolation. The speech benchmark uses a single WebAssembly worker, not browser speech recognition.
 
 ## [Role Play assessment](https://jduudle.github.io/mandarin-offline-test/assessment/)
 
@@ -34,7 +34,7 @@ ln -s "$PWD/docs" "$root/mandarin-offline-test"
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root"
 ```
 
-Visit `http://127.0.0.1:8080/mandarin-offline-test/`. Run `node --test` with Node 22.7+ for asset, cache, progress and recording lifecycle tests. For an end-to-end check, use a fresh browser profile, follow the steps above with a nonidentifying phrase, then stop the server before reopening. Confirm repeated recognition, no requests carrying audio or text and no model downloads on cached runs. Also try denying the mic and retrying.
+Visit `http://127.0.0.1:8080/mandarin-offline-test/`. Run `node --test` with Node 22.7+ for asset, cache, progress, recording lifecycle and Role Play assessment tests. For an end-to-end check, use a fresh browser profile, follow the steps above with a nonidentifying phrase, then stop the server before reopening. Confirm repeated recognition, no requests carrying audio or text and no model downloads on cached runs. Also try denying the mic and retrying.
 
 For Role Play, visit `http://127.0.0.1:8080/mandarin-offline-test/assessment/` directly and via the speech page. After both pages are cached, stop the server, reload, compare new replies and follow both links. Check that typing and comparing make no requests and that a reload clears the reply.
 
