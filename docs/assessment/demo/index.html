@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LpjPWWmfKUFY59iaPk3sFGmryBsjtqCXl0zDQliM3lo='; style-src 'sha256-25V2LG+fT6vlzUl4AvT36vqzUbu05ishtlyGDEJWfZI='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9QdZfGtlvjv3xkcluuGiUvIp2M1B5OIKSlg8ZoAEO5M='; style-src 'sha256-+Qe59fskEfoAHyWJ5L9+kQlXGEwSj2tpl6lYzVWhwYA='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:,">
-<title>Mandarin practice · Two checks</title>
+<title>Role Play · Two checks</title>
 <style>
 * { box-sizing: border-box; }
 :root { color: #162e30; background: #f8f6ed; font: 16px/1.45 system-ui, sans-serif; }
@@ -51,22 +51,41 @@ footer p, details p { margin: .45rem 0; }
 }
 
 footer {font-size: .86rem} small {display:block; margin-top:.4em} details p {max-width:69ch} #task {width:100%}
+.scene {margin: .7rem 0; padding-bottom: .65rem; border-bottom: 1px solid #d5e1db;}
+.sceneTitle {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.35rem;}
+.sceneTitle strong {font-size:1.15rem;}
+#cast,#part,#position {font-size:.875rem;color:#375557;}
+#context {margin:.3rem 0;}
+#history {margin:.25rem 0; padding-left:1.6rem;}
+#history strong {font-weight:600;}
+#history p {margin:.2rem 0 .55rem;}
+#earlier {margin:.15rem 0 0;}
+#relation {text-transform:lowercase;}
+#hint {font-size:.88rem;margin:.3rem 0 .6rem;}
 </style>
 </head>
 <body>
 <main>
 <header><b>Mandarin practice · <span lang="zh">对话练习</span></b><span>Offline experiment</span></header>
 <h1>Did the reply do both?</h1>
-<p>Try a fictional Mandarin reply. Compare how three local methods handle the same words.</p>
+<p>Try the 18 Role Play turns from Mandarin Moo. Compare three local checks on the same Mandarin reply.</p>
 <section class="prompt">
 <div class="picker"><label for="task">Choose a scene and turn</label><select id="task" disabled></select></div>
-<h2>1 · What the other person says</h2>
+<div class="scene">
+  <div class="sceneTitle"><strong id="storyTitle" lang="zh-Hans"></strong><span id="position"></span></div>
+  <p id="cast"></p>
+  <p id="context"></p>
+  <p id="part"></p>
+  <details id="earlier"><summary>Earlier lines and moves</summary><ol id="history"></ol></details>
+</div>
+<h2>1 · <span id="speaker" lang="zh-Hans"></span> · <span id="relation"></span></h2>
+
 <p id="line" lang="zh-Hans"></p>
 <h2>2 · Your Move</h2><p id="goal"></p>
 </section>
 <label for="reply">Your reply · Mandarin text only</label>
 <textarea id="reply" lang="zh-Hans" rows="2" maxlength="240" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" disabled aria-describedby="hint"></textarea>
-<p id="hint">Use invented details only. No microphone or uploads.</p>
+<p id="hint">Leave out personal information. No microphone or uploads.</p>
 <div class="actions"><button id="compare" disabled>Compare checks</button><button id="clear" disabled>Clear</button></div>
 <div aria-live="polite" aria-atomic="true">
 <p id="notice">Loading local checks…</p>
@@ -82,14 +101,14 @@ footer {font-size: .86rem} small {display:block; margin-top:.4em} details p {max
 <p><b>Rules</b> look for actions, details, refusals and corrections. <b>Hybrid</b> adds a tiny locally trained classifier to help tell a choice from a mention on five turns: transport, drink, item, recipient and practice topic. The other turns use the same rules.</p>
 </details>
 <details><summary>Limits and model notes</summary>
-<p>These 18 fictional turns cover a lantern invitation, shopping for a show and a reading club. Each is checked separately, without history or a wider context score. The rules are written by hand for these tasks. This adaptation has not been independently evaluated.</p>
+<p>These are the app’s three Role Play stories, with the Mandarin lines linked to the recordings and the original Your Move instructions. Context is for you: each reply is checked on its own. The experiment has no saved name, name matching against a profile, audio, previous replies or online AI. The checks are hand-built for these tasks and do not establish accuracy.</p>
 <p>All methods can be wrong. The checks can confuse another speaker’s actions with yours, miss who made a correction, or mistake a refusal for a choice. They can also reject unfamiliar ways of saying the right thing. Try changing the speaker, leaving out a detail, or choosing a different item.</p>
 <p>The small model was fitted locally on 112 original fictional patterns with the object masked. It uses logistic regression with 437 weights for short character features and bias. It does not learn from your input. No external model or dataset is required.</p>
 </details>
 <footer>
 <p>The page checks replies on this device without sending or storing them. Switching turns clears the input. This is a text experiment, not a speech test or course assessment.</p>
 <p>After loading, keep this tab open to work offline. For offline reopening, save the original HTML file and open that file locally. Refreshing a hosted address may require a connection.</p>
-<small>Original demonstration and synthetic content. No third-party assets. No open-source license granted.</small>
+<small>Mandarin Moo · Role Play script text used with permission. No open-source license granted.</small>
 </footer>
 </main>
 <script type="module">
@@ -220,7 +239,7 @@ function parse(text) {
 }
 
 function introduce({s, asking}) {
-  const identity = s.replace(/^(?:喂|您好|你好|社团老师好|老师好|社团老师|老师|请问)+/, '')
+  const identity = s.replace(/^(?:喂|您好|你好|常老师好|老师好|常老师|老师|请问)+/, '')
     .replace(/[啊呀呢啦]$/, '');
   if (asking || !identity || /哪位|不叫|不是|不姓|他叫|她叫|你叫|您叫|谁|找您|找你|我叫你|不知道|我是说/.test(identity)) return decision(hold);
   if (/^(?:我是|这[里边]是|我叫|我姓|本人是|我的名字[叫是]|是我|我名叫|您可以叫我|叫我|我就是|是)(?:您的?|你的?)?(?:同学|学生)?[\p{Script=Han}a-z]{1,12}$/u.test(identity) ||
@@ -311,10 +330,10 @@ function purchase({s, yes, asking}) {
 
 function recipient({s, clauses, weights}) {
   const prepared = clauses.map(c => ({ ...c,
-    text: c.text.replace(/(?:我的?)?(?:好朋友|朋友|同学)(?=星豆)/, ''),
+    text: c.text.replace(/(?:我的?)?(?:好朋友|朋友|同学)(?=李友)/, ''),
   }));
-  const pick = select('recipient', prepared, /星豆|xingdou|(?:好|女|男)?朋友|同学|老师|妹妹|姐姐|弟弟|哥哥|父母|妈妈?|爸爸?|同事|自己|家人|女儿|儿子|奶奶|爷爷|爱人|[小老][\p{Script=Han}]/gu, weights);
-  if (pick.item) return decision(pass, check(/^(星豆|xingdou)$/.test(pick.item)));
+  const pick = select('recipient', prepared, /李友|liyou|(?:好|女|男)?朋友|同学|老师|妹妹|姐姐|弟弟|哥哥|父母|妈妈?|爸爸?|同事|自己|家人|女儿|儿子|奶奶|爷爷|爱人|[小老][\p{Script=Han}]/gu, weights);
+  if (pick.item) return decision(pass, check(/^(李友|liyou)$/.test(pick.item)));
   if (pick.state) return decision(pick.state);
   if (/^(?:是)?(?:给|送给|买给)?(?:他|她|我|你|您|[王赵李林陈张白高][\p{Script=Han}]{1,2})(?:买的|的)?$/u.test(s)) return decision(pass, hold);
   return decision(/给谁|多少钱|不送|不是给|不知道/.test(s) ? hold : unsure);
@@ -346,7 +365,7 @@ function meeting({s, yes, asking}) {
 function appointment({s, yes, asking}) {
   const no = decline.test(s) || /没空|不去|不来|不在|去不了|上午|晚上|后天|今天/.test(s);
   const when = /明天的?下午|明儿下午|明午|明天下半天/.test(s);
-  const office = /(?:到|去|来|在|上|回)(?:您|你|老师|社团老师)?的?办公室|办公室(?:见|等|找|碰面)/.test(s) &&
+  const office = /(?:到|去|来|在|上|回)(?:您|你|老师|常老师)?的?办公室|办公室(?:见|等|找|碰面)/.test(s) &&
     !/办公室(?:在哪|怎么走|有人|开门|大不大)|不去|不来|不在/.test(s);
   const confirm = !no && !asking && (yes || when || /那时|到时|明天见|下午见|我有空|我可以|我也行|就这么定|没问题|我会准时/.test(s));
   return decision(check(confirm || no || office || when || yes || /几点|有空|什么时候|谢谢|明天/.test(s)), check(confirm && office));
@@ -402,7 +421,7 @@ function createLab(turns, weights, { scoreLocalReply, usableReply }) {
 }
 const cues = {
   invitation: [/(?:我是|我叫|我姓|我的名字[叫是])[\p{L}\p{N}]/u, /什么时候|什么时间|几点|哪天|几号|星期几|周几|^(好[啊呀的吧]?|可以)$/, /晚上|今晚|下午.{0,3}(忙|有事|没空|没时间|打球|开会)/, /公共汽车|公交|公车|巴士/, /小时|分钟|刻钟|钟头/, /茶|咖啡|晚上见/],
-  shopping: [/衬衫|衣服|红色|红的|^红$/, /漂亮|不错|好看|^很好$|多少钱|多少块|怎么卖|什么价/, /贵(?!姓)|便宜|少一点|打折/, /这件|我买(了|下|它|吧|$)|^(好[的吧]?|可以|行)$/, /星豆|xingdou/, /喜欢红|她(很|最|非常)?喜欢(的|啊)?$|^(对|是|喜欢)(的|啊)?$/],
+  shopping: [/衬衫|衣服|红色|红的|^红$/, /漂亮|不错|好看|^很好$|多少钱|多少块|怎么卖|什么价/, /贵(?!姓)|便宜|少一点|打折/, /这件|我买(了|下|它|吧|$)|^(好[的吧]?|可以|行)$/, /李友|liyou/, /喜欢红|她(很|最|非常)?喜欢(的|啊)?$|^(对|是|喜欢)(的|啊)?$/],
   teacher: [/(?:我是|我叫|我姓|我的名字[叫是])[\p{L}\p{N}]/u, /说中文|说话|发音|中文说|说得.{0,2}(慢|不好)/, /见面|练习|一起练/, /明天下午|办公室/, /发音|说中文|说话|练习中文|口语|听力|声调/, /谢谢|明天见|明天来|明天去/],
 };
 function usableReply(text) {
@@ -418,7 +437,37 @@ function scoreLocalReply(mission, turn, text) {
 const local = { scoreLocalReply, usableReply };
 
 const weights = {"$":-0.08371,"X":-0.08371,"X$":-0.24375,"X了":0.2544,"X今":-0.1138,"X准":0.17945,"X凉":-0.19699,"X去":0.10662,"X吗":0.1451,"X吧":0.2989,"X在":-0.12684,"X多":-0.27918,"X太":-0.51073,"X好":0.81512,"X就":0.89494,"X已":-0.11792,"X很":-0.38178,"X怎":-0.25966,"X放":-0.10414,"X是":-0.21251,"X来":-0.36404,"X的":0.10817,"X真":-0.18113,"X过":0.3435,"X还":-0.13745,"^":-0.08371,"^X":-1.20059,"^他":-1.16728,"^你":-0.97597,"^可":0.38905,"^咱":0.18971,"^哪":-0.09791,"^她":-0.68216,"^学":-0.19833,"^就":0.43401,"^帮":0.15191,"^想":0.92481,"^我":0.46687,"^是":0.49187,"^有":-0.1355,"^比":0.26978,"^给":0.21015,"^能":0.31814,"^要":0.10198,"^请":0.37698,"^还":-0.11407,"^这":-0.11247,"^那":-0.0193,"^麻":0.29461,"bias":-0.08371,"一":0.72909,"一下":0.14586,"一个":0.09891,"一件":0.14375,"一份":0.11017,"一杯":0.2304,"下":0.14586,"下X":0.14586,"不":-0.14794,"不可":0.05127,"不就":0.10198,"不知":-0.40867,"不能":0.27638,"不要":-0.1689,"个":0.20073,"个X":0.20073,"么":-0.36615,"么写":-0.10434,"么意":-0.10649,"么样":-0.05097,"么走":-0.10434,"乘":0.21678,"乘X":0.21678,"买":-0.19172,"买X":0.10612,"买了":-0.29784,"了":-0.38706,"了$":0.24878,"了X":-0.4932,"了吗":-0.14264,"亮":-0.10391,"亮$":-0.10391,"什":-0.10649,"什么":-0.10649,"今":-0.1138,"今天":-0.1138,"他":-1.37164,"他X":-0.09834,"他们":-0.13698,"他会":-0.1179,"他想":-0.67922,"他的":-0.10602,"他送":-0.23318,"以":0.53539,"以喝":0.10682,"以来":0.12021,"以点":0.03952,"以给":0.09328,"以要":0.17556,"们":0.05274,"们去":-0.07347,"们喜":-0.0635,"们练":0.18971,"件":0.17547,"件X":0.17547,"份":0.31499,"份X":0.31499,"会":0.03333,"会坐":-0.1179,"会搭":0.15123,"你":-0.97597,"你卖":-0.12639,"你喜":-0.17001,"你坐":-0.30897,"你能":-0.09834,"你要":-0.1689,"你觉":-0.05097,"你说":-0.05239,"写":-0.10434,"写$":-0.10434,"决":0.13466,"决定":0.13466,"准":0.462,"准备":0.462,"凉":-0.19699,"凉了":-0.19699,"刚":-0.28996,"刚才":-0.28996,"别":0.10365,"别想":0.10365,"卖":-0.2443,"卖X":-0.12639,"卖完":-0.11792,"去":0.01714,"去$":0.35298,"去买":-0.07347,"去吧":0.09714,"去过":-0.35951,"可":0.53539,"可不":0.05127,"可以":0.53539,"吗":-0.08799,"吗$":-0.08799,"吧":0.39604,"吧$":0.39604,"听":-0.31188,"听$":-0.11557,"听说":-0.19631,"咱":0.18971,"咱们":0.18971,"哪":-0.20205,"哪里":-0.20205,"啦":0.24942,"啦$":0.24942,"喜":-0.00102,"喜欢":-0.00102,"喝":-0.28903,"喝$":-0.118,"喝X":0.04332,"喝点":0.09231,"喝过":-0.30666,"在":-0.23097,"在哪":-0.10414,"在那":-0.12684,"坐":-0.14161,"坐X":-0.14161,"备":0.462,"备坐":0.15788,"备的":0.17945,"备给":0.12467,"多":-0.32619,"多$":-0.047,"多少":-0.12833,"多远":-0.15085,"够":0.3401,"够了":0.3401,"天":-0.41164,"天买":-0.29784,"天没":-0.1138,"太":-0.51073,"太慢":-0.10413,"太甜":-0.10413,"太贵":-0.10413,"太难":-0.19833,"她":-0.68216,"她想":-0.47501,"她来":-0.06133,"她点":-0.14582,"好":0.55532,"好$":0.15491,"好了":0.81512,"好听":-0.11557,"好喝":-0.118,"好看":-0.18113,"学":0.06596,"学X":-0.0799,"学一":0.14586,"完":-0.11792,"完了":-0.11792,"定":0.48385,"定X":0.08248,"定了":0.26672,"定选":0.13466,"少":-0.12833,"少钱":-0.12833,"就":1.45421,"就X":0.35637,"就乘":0.09714,"就够":0.3401,"就好":0.30542,"就定":0.08248,"就行":0.24942,"就要":0.02328,"已":-0.11792,"已经":-0.11792,"希":0.14718,"希望":0.14718,"帮":0.29748,"帮我":0.29748,"很":-0.5793,"很多":-0.047,"很好":-0.38408,"很有":-0.0443,"很漂":-0.10391,"得":-0.05097,"得X":-0.05097,"怎":-0.25966,"怎么":-0.25966,"思":-0.15079,"思$":-0.15079,"想":0.66687,"想喝":0.09231,"想坐":0.12738,"想学":0.26429,"想挑":0.14375,"想搭":0.19227,"想来":-0.07431,"想点":-0.20075,"想练":-0.07287,"想要":-0.09506,"想试":0.33275,"想送":0.10012,"想选":-0.14303,"意":-0.15079,"意思":-0.15079,"慢":-0.10413,"慢了":-0.10413,"我":1.23516,"我X":0.26482,"我一":0.0307,"我不":-0.40867,"我会":0.15123,"我决":0.13466,"我准":0.15788,"我刚":-0.28996,"我去":-0.35951,"我可":0.14634,"我听":-0.19631,"我喝":-0.30666,"我就":0.02328,"我希":0.14718,"我想":0.40442,"我打":0.29923,"我拿":0.17728,"我昨":-0.29784,"我更":0.35092,"我来":0.14067,"我点":0.15191,"我特":0.10365,"我看":-0.31626,"我能":0.24989,"我要":0.10182,"我见":-0.26209,"我还":0.17747,"我选":0.26672,"我需":0.19238,"才":-0.28996,"才说":-0.28996,"打":0.29923,"打算":0.29923,"拿":0.17728,"拿X":0.14556,"拿件":0.03172,"挑":0.14375,"挑一":0.14375,"搭":0.3435,"搭X":0.3435,"放":-0.10414,"放在":-0.10414,"昨":-0.29784,"昨天":-0.29784,"是":0.18394,"是X":-0.34235,"是什":-0.10649,"是他":-0.10602,"是准":0.12467,"是给":0.06947,"是送":0.3672,"是选":0.17747,"更":0.35092,"更喜":0.23249,"更想":0.11843,"有":-0.83229,"有X":-0.65054,"有吗":-0.09045,"有很":-0.047,"有意":-0.0443,"有没":-0.1355,"望":0.14718,"望练":0.14718,"来":0.27772,"来一":0.29861,"来了":-0.36404,"来份":0.20482,"来杯":-0.03463,"来点":0.2343,"来过":-0.06133,"杯":0.19576,"杯X":0.19576,"样":-0.05097,"样$":-0.05097,"欢":-0.00102,"欢X":0.06248,"欢喝":-0.0635,"比":0.26978,"比较":0.26978,"没":-0.2493,"没了":-0.1138,"没有":-0.1355,"漂":-0.10391,"漂亮":-0.10391,"点":0.44786,"点X":0.59368,"点了":-0.14582,"烦":0.29461,"烦来":0.19254,"烦给":0.10207,"特":0.10365,"特别":0.10365,"甜":-0.10413,"甜了":-0.10413,"的":-0.16074,"的$":0.33212,"的是":-0.34235,"的颜":-0.15051,"看":-0.49739,"看$":-0.18113,"看见":-0.31626,"真":-0.18113,"真好":-0.18113,"知":-0.40867,"知道":-0.40867,"算":0.29923,"算乘":0.11964,"算买":0.17959,"练":0.38559,"练X":0.38559,"经":-0.11792,"经卖":-0.11792,"给":0.44171,"给X":0.17105,"给他":-0.09834,"给我":0.369,"能":0.46968,"能不":0.27638,"能来":0.12429,"能点":0.27638,"能给":-0.05659,"能要":0.1256,"色":-0.15051,"色很":-0.15051,"行":0.24942,"行啦":0.24942,"要":0.45665,"要X":0.14268,"要一":0.11017,"要不":-0.06692,"要个":0.10182,"见":-0.57834,"见了":-0.31626,"见过":-0.26209,"觉":-0.05097,"觉得":-0.05097,"试":0.33275,"试X":0.21118,"试练":0.12157,"试试":0.33275,"说":-0.53866,"说的":-0.34235,"说过":-0.19631,"请":0.37698,"请帮":0.14556,"请来":0.1997,"请给":0.03172,"贵":-0.10413,"贵了":-0.10413,"走":-0.10434,"走$":-0.10434,"较":0.26978,"较想":0.26978,"边":-0.24795,"边$":-0.12684,"边有":-0.12112,"过":-0.84239,"过X":-1.18589,"过去":0.3435,"还":-0.07406,"还是":0.24694,"还有":-0.321,"这":-0.11247,"这里":-0.11247,"远":-0.15085,"远$":-0.15085,"送":0.23414,"送X":0.3672,"送给":-0.13306,"选":0.43581,"选X":0.16909,"选定":0.26672,"道":-0.40867,"道X":-0.40867,"那":-0.14614,"那我":0.10182,"那边":-0.24795,"里":-0.31452,"里$":-0.10414,"里有":-0.21038,"钱":-0.12833,"钱$":-0.12833,"难":-0.19833,"难了":-0.19833,"需":0.19238,"需要":0.19238,"颜":-0.15051,"颜色":-0.15051,"麻":0.29461,"麻烦":0.29461};
-const turns = [{"id": "invitation-1", "npc": "你好，我接到你的电话啦，怎么称呼你？", "goal": "Introduce yourself with an invented name."}, {"id": "invitation-2", "npc": "周末来我家做灯笼吧，你愿意来吗？", "goal": "Say yes to making lanterns and ask what time to come."}, {"id": "invitation-3", "npc": "那天下午你能抽出时间吗？", "goal": "Explain why the afternoon is busy and propose meeting in the evening."}, {"id": "invitation-4", "npc": "改到晚上吧！你打算用什么交通工具过来？", "goal": "Tell your host you plan to take a bus."}, {"id": "invitation-5", "npc": "从你那里坐公交车到我家，大概要多久？", "goal": "Estimate the length of the bus ride."}, {"id": "invitation-6", "npc": "那就今晚碰面吧。做灯笼时你想喝茶还是咖啡？", "goal": "Confirm the evening get-together and pick one of the two drinks offered."}, {"id": "shopping-1", "npc": "欢迎光临舞台服装店！你在找哪种衣服？", "goal": "Ask to buy a red shirt for the show."}, {"id": "shopping-2", "npc": "你看看这件，觉得这个款式怎么样？", "goal": "Give an opinion on the style and ask how much it costs."}, {"id": "shopping-3", "npc": "这件的标价是一百二十元。", "goal": "Say the price is too high and ask for a discount."}, {"id": "shopping-4", "npc": "那给你算九十元吧。", "goal": "Agree to this price and make the purchase."}, {"id": "shopping-5", "npc": "你买的这件演出服要送给谁呀？", "goal": "Name the fictional performer 星豆 (Xīngdòu) as the recipient."}, {"id": "shopping-6", "npc": "星豆平常也喜欢红色吗？", "goal": "Confirm that she enjoys wearing red."}, {"id": "teacher-1", "npc": "你好，这里是朗读社。打电话的是哪位同学？", "goal": "Tell the club teacher who you are. Use a fictional name."}, {"id": "teacher-2", "npc": "你读台词的时候遇到了什么困难？", "goal": "Describe a problem with speaking or pronunciation."}, {"id": "teacher-3", "npc": "听一听示范录音，多练几遍会有帮助。", "goal": "Ask the teacher to meet you for a joint practice session."}, {"id": "teacher-4", "npc": "我明天下午可以留点时间给你。", "goal": "Confirm the proposed time and say you will visit the office."}, {"id": "teacher-5", "npc": "这次见面你最希望练哪一项？", "goal": "Identify a practice focus of your choice."}, {"id": "teacher-6", "npc": "先听示范，明天咱们再一起练。", "goal": "Express thanks and confirm that you will meet tomorrow."}];
+const turns = [{"id":"invitation-1","npc":"喂，请问您哪位？","goal":"Say who you are."},{"id":"invitation-2","npc":"你好！周末我想请你来我家玩，怎么样？","goal":"Accept, then ask when."},{"id":"invitation-3","npc":"下午有时间吗？","goal":"Explain the conflict and suggest the evening."},{"id":"invitation-4","npc":"可以。你怎么来？","goal":"Tell your friend you’ll come by bus."},{"id":"invitation-5","npc":"你坐公共汽车来要多长时间？","goal":"Say how long the trip takes."},{"id":"invitation-6","npc":"好，晚上见。你想喝茶还是咖啡？","goal":"Confirm the plan, then choose a drink."},{"id":"shopping-1","npc":"您好，您想买什么？","goal":"Say you want to buy a red shirt."},{"id":"shopping-2","npc":"这件红的怎么样？","goal":"Give your opinion and ask the price."},{"id":"shopping-3","npc":"一百块钱。","goal":"Say it is too expensive and ask for a lower price."},{"id":"shopping-4","npc":"好，八十块。","goal":"Accept and complete the purchase."},{"id":"shopping-5","npc":"这是给谁买的？","goal":"Tell the assistant the shirt is for Li You."},{"id":"shopping-6","npc":"她喜欢红色吗？","goal":"Confirm that she likes red."},{"id":"teacher-1","npc":"喂，请问您哪位？","goal":"Introduce yourself to your teacher."},{"id":"teacher-2","npc":"你好。你有什么问题？","goal":"Say that speaking or pronunciation is difficult."},{"id":"teacher-3","npc":"你得多听录音，多练习。","goal":"Ask to meet and practise together."},{"id":"teacher-4","npc":"明天下午有空。","goal":"Confirm tomorrow afternoon and say you’ll come to the office."},{"id":"teacher-5","npc":"你明天想练习什么？","goal":"Say what you want to practise."},{"id":"teacher-6","npc":"好，你先听录音，再来办公室。","goal":"Thank your teacher and confirm tomorrow."}];
+const scenes = [{"id":"invitation","title":"周末去朋友家……","context":"Gao Wenzhong invites you over. You already have afternoon plans, so arrange another time and explain how you will get there.","cast":"Gao Wenzhong is calling you at home","speaker":"高文中","relation":"FRIEND"},{"id":"shopping","title":"生日买衣服……","context":"Tomorrow is Li You's birthday. Choose a red shirt, check the price, and complete the purchase without spending too much.","cast":"A shop assistant is helping you in a clothing store","speaker":"售货员","relation":"SHOP ASSISTANT"},{"id":"teacher","title":"考试以后……","context":"Speaking still feels slow after the exam. Call Professor Chang, explain the problem, and arrange a time to practise.","cast":"Professor Chang is answering your phone call","speaker":"常老师","relation":"TEACHER"}];
+function showScene(turn) {
+  const [id, n] = turn.id.split('-');
+  const scene = scenes.find(s => s.id === id);
+  el('storyTitle').textContent = scene.title;
+  el('position').textContent = 'Turn ' + n + ' of 6';
+  el('cast').textContent = scene.cast;
+  el('context').textContent = scene.context;
+  el('speaker').textContent = scene.speaker;
+  el('relation').textContent = scene.relation;
+  el('part').textContent = 'You: ' + ({ invitation: 'invited friend', shopping: 'customer', teacher: 'student' })[id] +
+    ' · Use your own fictional name when introducing yourself.';
+  const list = el('history');
+  list.replaceChildren();
+  for (const previous of turns) {
+    if (previous.id === turn.id) break;
+    if (!previous.id.startsWith(id + '-')) continue;
+    const item = document.createElement('li');
+    const line = document.createElement('strong');
+    line.lang = 'zh-Hans';
+    line.textContent = scene.speaker + '：' + previous.npc;
+    const move = document.createElement('p');
+    move.textContent = 'Your Move · ' + previous.goal;
+    item.append(line, move);
+    list.append(item);
+  }
+  el('earlier').hidden = !list.childElementCount;
+  el('earlier').open = false;
+}
+
 const lab = createLab(turns, weights, local);
 const el = id => document.getElementById(id);
 const task = el('task'), reply = el('reply'), compare = el('compare');
@@ -440,6 +489,7 @@ function invalidate() {
 
 function reset() {
   const turn = turns[task.selectedIndex];
+  showScene(turn);
   el('line').textContent = turn.npc;
   el('goal').textContent = turn.goal;
   reply.value = '';

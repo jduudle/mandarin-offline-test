@@ -52,14 +52,20 @@ async function installShell(path) {
   const scope = root + path;
   const handlers = {};
   const removed = [];
+  const lifecycle = [];
   let urls;
   const cache = {
-    addAll: requests => { urls = requests.map(r => r.url); },
+    async addAll(requests) {
+      urls = requests.map(r => r.url);
+      await Promise.resolve();
+      lifecycle.push('saved');
+    },
     match: key => urls.includes(key) ? key : undefined,
   };
   const self = {
     registration: { scope },
-    clients: { claim() {} },
+    skipWaiting() { lifecycle.push('skip waiting'); },
+    clients: { claim() { lifecycle.push('claim'); } },
     addEventListener: (name, fn) => { handlers[name] = fn; },
   };
   const caches = {
@@ -67,7 +73,7 @@ async function installShell(path) {
     keys: async () => [
       'other-app', 'mandarin-offline-test:shell:https://example.org/other/:1',
       'mandarin-offline-test:assets:' + root, 'mandarin-offline-test:shell:' + root + ':4',
-      'mandarin-offline-test:shell:' + root + 'assessment/:0',
+      'mandarin-offline-test:shell:' + root + 'assessment/:2',
     ],
     delete: key => removed.push(key),
   };
@@ -83,7 +89,7 @@ async function installShell(path) {
     return response;
   }
   assert.equal(await intercept(scope), scope + 'index.html');
-  return { removed, intercept, scope };
+  return { removed, intercept, scope, lifecycle };
 }
 
 test('speech shell upgrade leaves the model cache and Role Play alone', async () => {
@@ -97,8 +103,9 @@ test('speech shell upgrade leaves the model cache and Role Play alone', async ()
 });
 
 test('Role Play reopens from its own shell without intercepting speech requests', async () => {
-  const { removed, intercept, scope } = await installShell('assessment/');
-  assert.deepEqual(removed, ['mandarin-offline-test:shell:' + scope + ':0']);
+  const { removed, intercept, scope, lifecycle } = await installShell('assessment/');
+  assert.deepEqual(lifecycle, ['saved', 'skip waiting', 'claim']);
+  assert.deepEqual(removed, ['mandarin-offline-test:shell:' + scope + ':2']);
   for (const path of ['index.html', 'style.css', 'offline.js', 'demo/index.html', 'demo/NOTICE.txt']) {
     assert.equal(await intercept(scope + path), scope + path);
   }
