@@ -4,7 +4,7 @@ Try two on-device Mandarin experiments: a speech benchmark for short phrases and
 
 ## [Role Play assessment](https://jduudle.github.io/mandarin-offline-test/assessment/)
 
-This text experiment uses **all 18 turns from Mandarin Moo’s three Role Play stories**. Pick a turn to see who’s speaking, the Mandarin prompt linked to the recording and the app’s **Your Move**. Expand **Earlier lines and moves** for context. On **Shopping · 5**, for example, the shop assistant asks who the shirt is for after reducing the price from 100 to 80 yuan. Try naming Li You, then change the recipient and compare the results.
+This text experiment uses **all 18 turns from Mandarin Moo’s three Role Play stories**. Pick a turn to see who’s speaking, the Mandarin prompt in text and the app’s **Your Move**. After the first turn, expand **Earlier lines and moves** for context. On **Shopping · 5**, for example, the shop assistant asks who the shirt is for after reducing the price from 100 to 80 yuan. Try naming Li You, then change the recipient and compare the results.
 
 The baseline looks for topical cues and gives only a joint result. Rules and Hybrid check the answer and the move separately; both checks must pass. An uncertain result means the method couldn't tell. Hybrid adds a small local classifier on five turns. Each reply is scored separately, without a saved name or previous answers. The methods can miss refusals, confuse speakers or accept the wrong price. This comparison does not establish accuracy or reproduce online grading.
 
