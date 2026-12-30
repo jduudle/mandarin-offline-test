@@ -1,13 +1,17 @@
 // Separate scope and cache: opening Role Play never installs the speech test.
 const scope = self.registration.scope;
 const prefix = 'mandarin-offline-test:shell:' + scope + ':';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3';
 const files = ['index.html', 'style.css', 'offline.js', 'demo/index.html', 'demo/NOTICE.txt'];
 const urls = files.map(path => new URL(path, scope).href);
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll(urls.map(url => new Request(url, { cache: 'reload' })))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(urls.map(url => new Request(url, { cache: 'reload' })));
+    // Switch on the next load even with old tabs open. Don't interrupt typing.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {

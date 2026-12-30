@@ -4,11 +4,11 @@ Try two on-device Mandarin experiments: a speech benchmark for short phrases and
 
 ## [Role Play assessment](https://jduudle.github.io/mandarin-offline-test/assessment/)
 
-This separate text experiment has **three fictional scenes with six turns each**. Pick a turn and type an invented Mandarin reply. For example, on **Invitation · 4**, compare `我坐地铁来。` with `我坐公交车来。` Both name a way to travel, but only the second follows **Your Move** and chooses a bus.
+This text experiment uses **all 18 turns from Mandarin Moo’s three Role Play stories**. Pick a turn to see who’s speaking, the Mandarin prompt in text and the app’s **Your Move**. After the first turn, expand **Earlier lines and moves** for context. On **Shopping · 5**, for example, the shop assistant asks who the shirt is for after reducing the price from 100 to 80 yuan. Try naming Li You, then change the recipient and compare the results.
 
-The baseline looks for topical cues and gives only a joint result. Rules and Hybrid check the answer and the move separately; both checks must pass. An uncertain result means the method couldn't tell. Hybrid adds a small local classifier on five turns. These methods can misread language, including who said or did something. This is not a validated measure of ability and gives no course credit.
+The baseline looks for topical cues and gives only a joint result. Rules and Hybrid check the answer and the move separately; both checks must pass. An uncertain result means the method couldn't tell. Hybrid adds a small local classifier on five turns. Each reply is scored separately, without a saved name or previous answers. The methods can miss refusals, confuse speakers or accept the wrong price. This comparison does not establish accuracy or reproduce online grading.
 
-No microphone or speech download is needed. Replies stay in memory. After loading, try new replies with the connection off. To reopen offline, wait for **Role Play saved for offline use** first. Browser storage can be evicted. The speech test has its own cache: visit it separately while online. If you have the older speech page cached, open it online, close its tabs and reopen to see the new link.
+No recordings, microphone or speech download are needed. Replies stay in memory. Leave out personal information. After loading, try new replies with the connection off. To reopen offline, wait for **Role Play saved for offline use** first. Browser storage can be evicted. The speech test has its own cache: visit it separately while online. If an earlier version of Role Play appears, reconnect, let the update download and reload the assessment.
 
 ## Try the speech benchmark
 
