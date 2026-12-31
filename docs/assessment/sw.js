@@ -1,7 +1,7 @@
 // Separate scope and cache: opening Role Play never installs the speech test.
 const scope = self.registration.scope;
 const prefix = 'mandarin-offline-test:shell:' + scope + ':';
-const cacheName = prefix + '4';
+const cacheName = prefix + '5';
 const files = ['index.html', 'style.css', 'offline.js', 'demo/index.html', 'demo/NOTICE.txt'];
 const urls = files.map(path => new URL(path, scope).href);
 
